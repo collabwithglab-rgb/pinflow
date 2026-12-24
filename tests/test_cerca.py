@@ -5,7 +5,7 @@ import urllib.error
 
 import pytest
 
-from dettatura import cerca
+from pinflow import cerca
 
 SHA = "a" * 40
 FILE = {"model.bin": b"M" * 5000, "config.json": b"{}", "README.md": b"ciao", "esegui.py": b"import os"}

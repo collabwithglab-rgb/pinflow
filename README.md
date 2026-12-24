@@ -1,34 +1,78 @@
-# Dettatura Libera
+# PinFlow
 
-**Hold a key, speak, release: the text appears where you were typing.** 100% on your PC, no account, no subscription.
+**Hold a key, speak, release: the text appears where you were typing.** Whisper runs on your PC, with no account and no subscription. And it works both ways with your coding agents: talk to Claude Code, Pi or a local model, and let them ask *you* a question and hear the answer.
 [Leggi in italiano](README.it.md)
 
-- **Private.** Audio goes to a Whisper model running on your own machine and is never saved. The app goes online only when *you* press Search or Download.
-- **It tells you which model to get.** It looks at your graphics card, memory and processor and recommends one, in plain words. After a 5-second test it uses the *real* speed of your PC instead of an estimate.
-- **Search more models.** Look up ready-made models on Hugging Face and see right away whether your PC can run them. Only plain model files are downloaded, never code.
-- **Stays out of the way.** Works in any app, gives your graphics card back after a few idle minutes, and remembers the names Whisper gets wrong.
+- **Dictate anywhere.** Hold `Ctrl + Alt`, speak, release. A small bar shows your voice and the words as they come. Dictionary, voice snippets, a style per app, history.
+- **It tells you which model to get.** It looks at your graphics card, memory and processor and recommends a Whisper model in plain words. A 5-second test then replaces the estimate with the *real* speed of your PC. You can also search Hugging Face and see right away whether your PC can run a model.
+- **Ask an agent.** Press `P` while dictating and the question goes to your local model, Pi or Claude Code: pick with `Shift + arrows`. The answer appears in the bar, and can be read aloud.
+- **Agents can ask you.** Through MCP, an agent shows a question in the bar and waits. You answer by talking. It can also have audio files transcribed on your PC.
+- **Your notes, if you want.** Point it at an Obsidian vault or any folder of Markdown notes: the local model searches it to answer you.
 
-## Install (Windows 10/11, Python 3.10+)
+> The interface is in Italian for now. Dictation works in Italian, English, Spanish, French, German and Portuguese.
 
-```powershell
-pip install "dettatura-libera[nvidia] @ git+https://github.com/<user>/dettatura-libera"
-dettatura
-```
-
-No NVIDIA card? Drop `[nvidia]`. The first time, a page opens in your browser: press **Download** on the recommended model. Then hold **Ctrl + Alt** and speak.
+## Install (Windows 10/11, Python 3.11+)
 
 ```powershell
-dettatura consiglia              # which model suits this PC
-dettatura cerca turbo            # search models from the terminal
+pip install "pinflow[nvidia] @ git+https://github.com/<user>/pinflow"
+pinflow
 ```
+
+No NVIDIA card? Drop `[nvidia]`. Do not install `pinflow` from PyPI: that name belongs to another project. The first time, the window opens: go to **Modelli**, press **Scarica e usa**, then hold `Ctrl + Alt` and speak.
+
+| Command | What it does |
+|---|---|
+| `pinflow` | opens the app |
+| `pinflow consiglia` | which model suits this PC |
+| `pinflow cerca turbo` | search models from the terminal |
+| `pinflow installa` / `disinstalla` | add or remove the desktop shortcut |
+| `pinflow voci` | install the natural local voice (Kokoro, about 3 GB) |
+| `pinflow mcp` | the MCP server, started by the agents |
+
+## Connect your agents
+
+In **Impostazioni > Collegamento MCP** turn on **Gli agenti possono parlarti**, then press **Claude Code** or **Pi**. By hand:
+
+```powershell
+claude mcp add --scope user pinflow -- python -m pinflow mcp
+```
+
+For Claude Desktop, Cursor and others, **Copia per altri** copies the block to paste in their MCP settings.
+
+| Tool | What it does |
+|---|---|
+| `ask_by_voice` | shows you a question and returns your spoken answer |
+| `speak` | reads a short text aloud |
+| `transcribe_file` | transcribes an audio or video file (needs `ffmpeg`) |
+| `vault_search`, `vault_read` | search and read your notes, only if you allow it |
+
+**Local model:** any OpenAI-compatible server works (llama.cpp, LM Studio, Ollama). Put its address in **Impostazioni > Agente**.
+
+## What leaves your PC
+
+Nothing, until you decide otherwise. Every item below is off, or waits for your click.
+
+| When | What goes out |
+|---|---|
+| You press Search or Download | the words you search, to Hugging Face |
+| You add a Groq key and turn it on | audio, or the text to fix or rewrite, to Groq |
+| You ask Claude Code, or Pi with an online model | your question, to that service |
+| You turn on the vault for Pi and Claude Code | the notes they read, to that service |
+
+- **The microphone only opens when you press the key**, never because an agent asked. If you turn on call recording, it always asks you first.
+- The local door for agents listens on `127.0.0.1` only, with a new secret at every start, and does not exist while the switch is off.
+- Notes and folders whose name mentions passwords or secrets are never read. Passwords inside other notes are not recognised: keep them elsewhere.
+- By default Pi and Claude Code can read and answer but not change files. **Lasciali agire** lifts that.
+- **Recording calls:** many countries require everyone's consent. Tell the others first. It is off by default.
 
 ## Good to know
 
-- Speeds shown as "estimated" come from published faster-whisper benchmarks and can be off by 2x. Press **Try it** to measure yours.
-- AMD and Intel graphics cards are not used: the engine (CTranslate2) speeds up on NVIDIA only. On those PCs it runs on the processor.
-- Windows does not let a normal program type into windows opened as administrator: there the text waits in the clipboard, press Ctrl+V.
-- Dictated text stays in the clipboard, so you can paste it again. It is marked not to sync to the cloud clipboard.
+- Estimated speeds come from published faster-whisper benchmarks and can be off by 2x. Press **Prova** to measure yours.
+- AMD and Intel graphics cards are not used: the engine (CTranslate2) speeds up on NVIDIA only. There it runs on the processor.
+- Windows does not let a normal program type into windows opened as administrator: the text waits in the clipboard, press `Ctrl+V`.
 
 ## Development
 
 `pip install -e .[dev]`, then `pytest` and `ruff check .`. Tests never touch the network, the microphone or a real model.
+
+MIT license.

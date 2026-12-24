@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="it" translate="no"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta http-equiv="Content-Language" content="it"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf9f6"><title>PinFlow</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='9' fill='%23161616'/%3E%3Cpath d='M9 13v6M16 8v16M23 11.5v9' stroke='white' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/pannello.css"></head><body><div class="wrap">
+<main class="win">
+<div class="top"><div style="flex:1;min-width:0"><h1 id="saluto">PinFlow</h1><div class="sub" id="sub"></div></div>
+<button class="ic" id="mode" aria-label="Tema chiaro o scuro"></button><button class="sw" id="acceso" style="margin-top:4px" aria-label="Dettatura accesa"></button></div>
+<div class="seg" id="tabs"><span class="th"></span><button class="on" data-v="a">Panoramica</button><button data-v="p">Parole</button><button data-v="m">Modelli</button><button data-v="b">Impostazioni</button></div>
+<div class="pane" id="pa">
+<div class="gr">
+<div class="cd"><div class="hdr"><span style="font-size:13.5px">Oggi</span><span class="ml" id="wk">Ultimi 7 giorni</span></div>
+<div style="display:flex;gap:18px;margin-bottom:12px"><div title="Parole dettate oggi"><div class="num" id="n1">0</div><div class="ml">parole</div></div><div title="Velocità media di oggi"><div class="num" id="n2">0</div><div class="ml">al minuto</div></div><div title="Stima: rispetto a digitare 40 parole al minuto"><div class="num" id="n3">0</div><div class="ml">min risparmiati</div></div></div>
+<div class="bars" id="bars"></div><div class="dy" id="dy"></div></div>
+<div class="cd"><div class="hdr"><span style="font-size:13.5px">Motore</span><span class="ml" id="mot"></span></div>
+<div style="display:flex;align-items:center;gap:15px">
+<svg width="86" height="86" viewBox="0 0 86 86" role="img" aria-label="Memoria video" style="flex:none"><circle cx="43" cy="43" r="36" fill="none" stroke="var(--soft)" stroke-width="7"/><circle class="rg" id="r2" cx="43" cy="43" r="36" fill="none" stroke="var(--mu)" stroke-width="7" stroke-dasharray="0 226.2" transform="rotate(-90 43 43)"/><circle class="rg" id="r1" cx="43" cy="43" r="36" fill="none" stroke="var(--tx)" stroke-width="7" stroke-dasharray="0 226.2" transform="rotate(-90 43 43)"/><text id="vu" x="43" y="43" text-anchor="middle" style="fill:var(--tx);font:18px var(--serif)">–</text><text id="vt" x="43" y="56" text-anchor="middle" style="fill:var(--mu);font-size:10.5px"></text></svg>
+<div style="flex:1;min-width:0"><div class="lg" id="l1"><span><i style="background:var(--tx)"></i>Whisper</span><b id="g1">–</b></div><div class="lg" id="l2"><span><i style="background:var(--mu)"></i><span id="nal">Altre app</span></span><b id="g2">–</b></div><div class="lg" style="color:var(--mu)"><span><i style="background:var(--soft)"></i>Libera</span><b id="g3">–</b></div></div></div>
+<div class="hdr" style="margin:12px 0 2px"><span class="ml">Tempo di risposta, ultime 20</span><span id="lat" style="font-variant-numeric:tabular-nums">–</span></div>
+<svg width="100%" height="26" viewBox="0 0 280 26" preserveAspectRatio="none" role="img" aria-label="Andamento del tempo di risposta"><polyline id="spk" fill="none" stroke="var(--on)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" points=""/></svg></div>
+</div>
+<div class="sec">Ultime dettature, restano solo in memoria e spariscono alla chiusura</div>
+<div class="cd" id="hist"></div>
+<div class="sec">Chiamate registrate, restano sul PC</div>
+<div class="cd" id="calls"></div></div>
+<div class="pane" id="pp" hidden></div>
+<div class="pane" id="pm" hidden></div>
+<div class="pane" id="pb" hidden>
+<div class="sec">Tasti</div><div class="cd">
+<div class="ro"><div class="tt">Tasto per dettare<div class="err" id="kerr" hidden></div></div><span id="keys"></span><button class="lk" id="kch">Cambia</button></div>
+<div class="ro"><div class="tt">Modo</div><div class="seg" id="modo"><span class="th"></span><button data-v="tenuto">Tenuto</button><button data-v="tocco">Tocco</button><button class="on" data-v="entrambi">Entrambi</button></div></div></div>
+<div class="sec">Voce</div><div class="cd">
+<div class="ro"><div class="tt">Microfono</div><select id="micsel" aria-label="Microfono"></select></div>
+<div class="ro"><div class="tt">Prova il microfono</div><div class="lv" style="max-width:150px"><i id="lvl"></i></div><button class="lk" id="mic">Prova</button></div>
+<div class="ro"><div class="tt">Lingua</div><select id="lingua" aria-label="Lingua"><option value="it">Italiano</option><option value="en">Inglese</option><option value="es">Spagnolo</option><option value="fr">Francese</option><option value="de">Tedesco</option><option value="pt">Portoghese</option></select></div>
+<div class="ro"><div class="tt">Pulizia automatica<div class="ml">Toglie «ehm» e parole ripetute</div></div><button class="sw" id="pulizia" aria-label="Pulizia automatica"></button></div>
+<div class="ro"><div class="tt">Correzione intelligente<div class="ml">Refusi e punteggiatura: Groq se hai messo la chiave, altrimenti il motore locale</div></div><button class="sw" id="correzione" aria-label="Correzione intelligente"></button></div>
+<div class="ro"><div class="tt">Groq col PC sotto sforzo<div class="ml">Se la GPU è occupata o Whisper è lento, l'audio va a Groq, un servizio online</div></div><button class="sw" id="groq" aria-label="Groq col PC sotto sforzo"></button></div>
+<div class="ro"><div class="tt">Chiave di Groq<div class="ml"><span id="groq_st"></span></div></div><span style="display:flex;gap:6px"><input type="password" id="groq_k" placeholder="gsk_…" autocomplete="off" aria-label="Chiave di Groq" style="width:120px;background:var(--bg);border:.5px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12.5px"><button class="lk" id="groq_ok">Salva</button></span></div>
+<div class="ro"><div class="tt">Riscrivi a voce il testo selezionato (Ctrl+Alt, poi R)<div class="ml">Selezioni un testo, premi Ctrl+Alt e poi R, e dici come cambiarlo. Con la chiave di Groq il testo selezionato va a quel servizio online; senza, lo riscrive il motore locale</div></div><button class="sw" id="riscrivi" aria-label="Riscrivi a voce il testo selezionato"></button></div>
+<div class="ro"><div class="tt">Tieni pronto il motore<div class="ml">Dopo questo tempo senza dettare, libera la scheda video</div></div><div class="seg" id="cal"><span class="th"></span><button data-v="10">10 min</button><button class="on" data-v="60">1 ora</button><button data-v="sempre">Sempre</button></div></div></div>
+<div class="sec">Agente</div><div class="cd">
+<div class="ro"><div class="tt">Domande all'agente<div class="ml">Premi P mentre detti: la domanda va all'agente scelto e la risposta torna nella barra</div></div><button class="sw" id="ag_acceso" aria-label="Domande all'agente"></button></div>
+<div id="ag_box">
+<div class="ro"><div class="tt">💻 Motore locale<div class="ml" id="ag_g_st">Un modello sul PC, i dati restano in casa</div></div><button class="sw" id="ag_g" aria-label="Motore locale"></button></div>
+<div class="ro"><div class="tt">🛠️ Pi<div class="ml" id="ag_p_st"></div></div><button class="sw" id="ag_p" aria-label="Pi"></button></div>
+<div class="ro"><div class="tt">🤖 Claude Code<div class="ml" id="ag_c_st"></div></div><button class="sw" id="ag_c" aria-label="Claude Code"></button></div>
+<div class="ro"><div class="tt">Indirizzo del motore locale<div class="ml">llama.cpp, LM Studio, Ollama: qualsiasi server compatibile OpenAI</div></div><input type="text" id="ag_url" placeholder="http://127.0.0.1:1234/v1" aria-label="Indirizzo del motore locale" style="width:190px"></div>
+<div class="ro"><div class="tt">Modello locale<div class="ml">Vuoto: quello che il server ha acceso</div></div><input type="text" id="ag_mod_loc" placeholder="automatico" aria-label="Modello locale" style="width:190px"></div>
+<div class="ro"><div class="tt">Cartella di lavoro<div class="ml">Dove lavorano Pi e Claude Code</div></div><input type="text" id="ag_dir" placeholder="cartella personale" aria-label="Cartella di lavoro" style="width:190px"></div>
+<div class="ro"><div class="tt">Lasciali agire<div class="ml">Spento: leggono e rispondono. Acceso: possono anche cambiare file e lanciare comandi senza chiedertelo</div></div><button class="sw" id="ag_agire" aria-label="Lascia agire Pi e Claude Code"></button></div>
+<div class="ro"><div class="tt">Cervello all'avvio<div class="ml">Poi resta l'ultimo scelto con le frecce</div></div><select id="ag_pred" aria-label="Cervello all'avvio"></select></div>
+<div class="ro"><div class="tt">Leggi la risposta ad alta voce<div class="ml">Si ferma con Esc o con una nuova dettatura</div></div><button class="sw" id="ag_voce" aria-label="Leggi la risposta ad alta voce"></button></div>
+<div class="ro"><div class="tt">Voce<div class="ml">Quelle «sul PC» si installano con: pinflow voci</div></div><span style="display:flex;gap:6px"><select id="ag_voce_nome" aria-label="Voce della risposta"></select><button class="lk" id="ag_voce_prova" style="padding:0 6px">Prova</button></span></div>
+<div class="ro"><div class="tt">Voce di riserva<div class="ml">Parla lei se la principale non risponde</div></div><span style="display:flex;gap:6px"><select id="ag_voce_riserva" aria-label="Voce di riserva"></select><button class="lk" id="ag_voce_riserva_prova" style="padding:0 6px">Prova</button></span></div>
+<div class="ro"><div class="tt">Cambia cervello<div class="ml">Con le frecce ← →, solo mentre la barra è attiva</div></div><select id="ag_mod" aria-label="Tasto per cambiare cervello"><option value="shift">Shift + frecce</option><option value="ctrl">Ctrl + frecce</option><option value="alt">Alt + frecce</option></select></div></div></div>
+<div class="sec">Vault</div><div class="cd">
+<div class="ro"><div class="tt">Cartella del vault<div class="ml">Il tuo Obsidian o una cartella di note. Il motore locale ci cerca dentro; chiamate e ritratti finiscono lì<div id="va_st"></div></div></div><input type="text" id="va_dir" placeholder="C:\Users\tu\Vault" aria-label="Cartella del vault" style="width:230px"></div>
+<div class="ro"><div class="tt">Anche per Pi e Claude Code<div class="ml">Le note che leggono escono dal PC verso il loro servizio. Mai le cartelle con password o segreti nel nome</div></div><button class="sw" id="ag_vault" aria-label="Vault anche per Pi e Claude Code"></button></div>
+</div>
+<div class="sec">Collegamento MCP</div><div class="cd">
+<div class="ro"><div class="tt">Gli agenti possono parlarti<div class="ml">Claude Code, Pi e gli altri ti fanno una domanda nella barra e aspettano la risposta a voce, o ti fanno trascrivere un file. Il microfono lo apri sempre tu</div></div><button class="sw" id="ag_mcp" aria-label="Gli agenti possono parlarti"></button></div>
+<div class="ro"><div class="tt">Collega<div class="ml"><span id="mcp_st">Aggiunge PinFlow agli strumenti di quell'agente</span></div></div><span style="display:flex;gap:10px"><button class="lk" id="mcp_c">Claude Code</button><button class="lk" id="mcp_p">Pi</button><button class="lk" id="mcp_x">Copia per altri</button></span></div>
+</div>
+<div class="sec">Dizionario</div><div class="cd"><div id="tags"></div>
+<form id="df" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input type="text" id="d1" placeholder="Quando dico" style="flex:1 1 110px" aria-label="Quando dico"><input type="text" id="d2" placeholder="Scrivi (facoltativo)" style="flex:1 1 130px" aria-label="Scrivi"><button class="lk" style="padding:0 6px">Aggiungi</button></form><div class="err" id="derr" hidden>Scrivi almeno la parola da riconoscere.</div></div>
+<div class="sec">Snippet vocali</div><div class="cd"><div class="ml">Dici una frase breve da sola e al suo posto scrivo il testo lungo. Dentro un discorso la frase resta com'è.</div><div id="sn_lista" style="margin-top:6px"></div>
+<form id="sn_f" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:flex-start"><input type="text" id="sn_dico" placeholder="Quando dico" maxlength="60" style="flex:1 1 110px" aria-label="Quando dico"><textarea id="sn_testo" rows="3" placeholder="Scrivo" maxlength="4000" style="flex:1 1 200px;min-width:0;resize:vertical;background:var(--bg);border:.5px solid var(--line);border-radius:8px;padding:4px 8px;font:inherit;font-size:12.5px;color:inherit" aria-label="Scrivo"></textarea><button class="lk" style="padding:0 6px">Aggiungi</button></form><div class="err" id="sn_err" hidden>Servono la frase da dire e il testo da scrivere.</div></div>
+<div class="sec">Stile per app</div><div class="cd">
+<div class="ro"><div class="tt">Stile secondo il programma<div class="ml">Chat più informale, mail più curata, codice e terminali senza correzione. Lo scelgo io dal programma in cui scrivi.</div></div><button class="sw" id="stili_app" aria-label="Stile secondo il programma"></button></div>
+<div id="st_lista"></div></div>
+<div class="sec" id="imp_sec" hidden>Parole imparate</div><div class="cd" id="imp_box" hidden><div class="ml">Proposte dalle tue correzioni: entrano nel dizionario solo se le accetti</div><div id="imp_lista"></div></div>
+<div class="sec">App</div><div class="cd">
+<div class="ro"><div class="tt">Come ti chiami<div class="ml">Solo per il saluto</div></div><input type="text" id="nome" placeholder="facoltativo" aria-label="Come ti chiami" style="width:130px"></div>
+<div class="ro"><div class="tt">Posizione della barra</div><select id="posizione" aria-label="Posizione della barra"><option value="basso">In basso</option><option value="alto">In alto</option></select></div>
+<div class="ro"><div class="tt">Dimensione della barra sul monitor 2K</div><select id="dimensione" aria-label="Dimensione della barra sul monitor 2K"><option value="100">100%</option><option value="110">110%</option><option value="115">115%</option><option value="120">120%</option><option value="130">130%</option><option value="145">145%</option></select></div>
+<div class="ro"><div class="tt">Dimensione della barra sul monitor 1080p</div><select id="dimensione_1080" aria-label="Dimensione della barra sul monitor 1080p"><option value="100">100%</option><option value="110">110%</option><option value="115">115%</option><option value="120">120%</option><option value="130">130%</option><option value="145">145%</option></select></div>
+<div class="ro"><div class="tt">Statistiche delle parole<div class="ml">Conta le parole e tiene le frasi 7 giorni sul PC per il ritratto, poi si cancellano</div></div><button class="sw" id="statistiche_parole" aria-label="Statistiche delle parole"></button></div>
+<div class="ro"><div class="tt">Suoni</div><button class="sw" id="suoni" aria-label="Suoni"></button></div>
+<div class="ro"><div class="tt">Avvia con Windows</div><button class="sw" id="avvio" aria-label="Avvia con Windows"></button></div></div>
+<div class="sec">Chiamate</div><div class="cd">
+<div class="ro"><div class="tt">Chiedi se registrare<div class="ml">Quando parte una chiamata, la barra chiede «Registro?». In molti Paesi devi dirlo a chi parla con te, in alcuni serve il suo consenso: controlla le regole del tuo</div></div><button class="sw" id="chiamate" aria-label="Chiedi se registrare le chiamate"></button></div>
+<div class="ro"><div class="tt">Mai per queste app<div class="ml">Per loro la barra non chiede niente</div><div id="mai" style="margin-top:6px"></div></div><select id="maisel" aria-label="Aggiungi un'app da non chiedere più"></select></div></div>
+</div></main></div>
+<script src="/pannello.js"></script><script src="/pannello_agente.js"></script><script src="/pannello_impara.js"></script><script src="/pannello_modelli.js"></script><script src="/pannello_parole.js"></script><script src="/pannello_rifai.js"></script><script src="/pannello_snippet.js"></script><script src="/pannello_stili.js"></script></body></html>

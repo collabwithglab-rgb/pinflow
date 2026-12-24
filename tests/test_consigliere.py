@@ -1,7 +1,7 @@
 """Il consigliere su PC finti: la scelta deve restare sensata quando si toccano numeri e formule."""
 import pytest
 
-from dettatura import modelli
+from pinflow import modelli
 
 
 def pc(vram=0, ram=16000, fili=8, libera=None, disco=200_000):

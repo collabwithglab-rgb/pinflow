@@ -1,24 +1,59 @@
-# Dettatura Libera
+# PinFlow
 
-**Tieni premuto un tasto, parla, lascia: il testo compare dove stavi scrivendo.** Tutto sul tuo PC, senza account né abbonamenti.
+**Tieni premuto un tasto, parla, lascia: il testo compare dove stavi scrivendo.** Whisper gira sul tuo PC, senza account né abbonamenti. E funziona nei due sensi con i tuoi agenti: parli a Claude Code, a Pi o a un modello locale, e loro possono fare una domanda a *te* e ascoltare la risposta.
 [Read in English](README.md)
 
-- **Privata.** L'audio va a un modello Whisper sul tuo computer e non viene mai salvato. Il programma esce su internet solo quando premi *tu* Cerca o Scarica.
-- **Ti dice quale modello prendere.** Guarda scheda video, memoria e processore e te ne consiglia uno, in parole semplici. Dopo una prova di 5 secondi usa la velocità *vera* del tuo PC al posto della stima.
-- **Cerca altri modelli.** Trova su Hugging Face quelli già pronti e ti dice subito se il tuo PC li regge. Scarica solo i file del modello, mai programmi.
-- **Non dà fastidio.** Funziona in ogni programma, restituisce la scheda video dopo qualche minuto di riposo e ricorda i nomi che Whisper sbaglia.
+- **Detti ovunque.** Tieni `Ctrl + Alt`, parla, lascia. Una barra piccola mostra la voce e le parole mentre arrivano. Dizionario, frasi pronte, uno stile per ogni programma, cronologia.
+- **Ti dice quale modello prendere.** Guarda scheda video, memoria e processore e ti consiglia un Whisper in parole semplici. Una prova di 5 secondi mette poi la velocità *vera* del tuo PC al posto della stima. Puoi anche cercare su Hugging Face e vedere subito se il PC regge un modello.
+- **Chiedi a un agente.** Premi `P` mentre detti e la domanda va al motore locale, a Pi o a Claude Code: scegli con `Shift + frecce`. La risposta compare nella barra e può essere letta ad alta voce.
+- **Gli agenti chiedono a te.** Con MCP un agente mostra una domanda nella barra e aspetta: rispondi parlando. Può anche farti trascrivere un file audio sul PC.
+- **Le tue note, se vuoi.** Indica un vault di Obsidian o una cartella di note Markdown: il motore locale ci cerca dentro per risponderti.
 
-## Installazione (Windows 10/11, Python 3.10 o più recente)
+## Installazione (Windows 10/11, Python 3.11 o più recente)
 
 ```powershell
-pip install "dettatura-libera[nvidia] @ git+https://github.com/<utente>/dettatura-libera"
-dettatura
+pip install "pinflow[nvidia] @ git+https://github.com/<utente>/pinflow"
+pinflow
 ```
 
-Senza scheda NVIDIA togli `[nvidia]`. La prima volta si apre una pagina nel browser: premi **Scarica** sul modello consigliato, poi tieni premuto **Ctrl + Alt** e parla.
+Senza scheda NVIDIA togli `[nvidia]`. Non installare `pinflow` da PyPI: quel nome è di un altro progetto. La prima volta si apre la finestra: vai in **Modelli**, premi **Scarica e usa**, poi tieni `Ctrl + Alt` e parla.
+
+| Comando | Che cosa fa |
+|---|---|
+| `pinflow` | apre l'app |
+| `pinflow consiglia` | quale modello va bene per questo PC |
+| `pinflow cerca turbo` | cerca modelli dal terminale |
+| `pinflow installa` / `disinstalla` | mette o toglie l'icona sul desktop |
+| `pinflow voci` | installa la voce naturale sul PC (Kokoro, circa 3 GB) |
+| `pinflow mcp` | il server MCP, lo avviano gli agenti |
+
+## Collega gli agenti
+
+In **Impostazioni > Collegamento MCP** accendi **Gli agenti possono parlarti**, poi premi **Claude Code** o **Pi**. Per Claude Desktop, Cursor e altri, **Copia per altri** copia il blocco da incollare nelle loro impostazioni MCP.
+
+**Motore locale:** va bene qualsiasi server compatibile OpenAI (llama.cpp, LM Studio, Ollama). Il suo indirizzo va in **Impostazioni > Agente**.
+
+## Che cosa esce dal PC
+
+Niente, finché non lo decidi tu. Ogni voce qui sotto è spenta, o aspetta un tuo clic.
+
+| Quando | Che cosa esce |
+|---|---|
+| Premi Cerca o Scarica | le parole cercate, verso Hugging Face |
+| Metti una chiave Groq e lo accendi | l'audio, o il testo da correggere o riscrivere, verso Groq |
+| Chiedi a Claude Code, o a Pi con un modello online | la domanda, verso quel servizio |
+| Accendi il vault anche per Pi e Claude Code | le note che leggono, verso quel servizio |
+
+- **Il microfono si apre solo quando premi il tasto**, mai perché lo chiede un agente. Se accendi la registrazione delle chiamate, te lo chiede ogni volta.
+- La porta per gli agenti ascolta solo su `127.0.0.1`, con un segreto nuovo a ogni avvio, e a interruttore spento non esiste.
+- Note e cartelle che nel nome parlano di password o segreti non si leggono mai. Una password dentro un'altra nota non viene riconosciuta: tienila altrove.
+- Di base Pi e Claude Code leggono e rispondono, ma non cambiano file. Con **Lasciali agire** possono farlo.
+- **Registrare le chiamate:** in molti Paesi serve il consenso di tutti. Avvisa prima gli altri. Di base è spento.
 
 ## Buono a sapersi
 
-- Le velocità «stimate» vengono dai tempi pubblicati da faster-whisper e possono sbagliare anche del doppio: premi **Provalo** per misurare la tua.
-- Le schede AMD e Intel non si usano: il motore accelera solo su NVIDIA. Su quei PC lavora il processore.
-- Nelle finestre aperte come amministratore Windows non lascia scrivere: il testo resta negli appunti, premi Ctrl+V.
+- Le velocità stimate vengono da misure pubblicate di faster-whisper e possono sbagliare anche del doppio: premi **Prova** per misurare la tua.
+- Le schede AMD e Intel non vengono usate: il motore (CTranslate2) accelera solo su NVIDIA. Lì lavora il processore.
+- Windows non lascia scrivere nelle finestre aperte come amministratore: il testo ti aspetta negli appunti, premi `Ctrl+V`.
+
+Licenza MIT.
