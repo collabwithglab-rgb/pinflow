@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dettatura-libera"
+version = "0.1.0"
+description = "Push-to-talk dictation for Windows, 100% local, with an advisor that picks the right Whisper model for your PC"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["faster-whisper>=1.1", "numpy", "pywin32; sys_platform == 'win32'"]
+
+[project.optional-dependencies]
+nvidia = ["nvidia-cublas-cu12", "nvidia-cudnn-cu12>=9,<10"]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+dettatura = "dettatura.__main__:main"
+
+[tool.setuptools]
+packages = ["dettatura"]
+
+[tool.setuptools.package-data]
+dettatura = ["*.html"]
+
+[tool.ruff]
+line-length = 160
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]

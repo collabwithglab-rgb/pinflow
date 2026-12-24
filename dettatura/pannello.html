@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dettatura Libera</title>
+<style>
+:root{--sf:#f6f7fa;--ca:#fff;--te:#1a1d26;--mu:#5d6476;--bo:#e1e4ec;--ac:#d96a00;--ok:#16794c;--no:#b3261e}
+@media(prefers-color-scheme:dark){:root{--sf:#101218;--ca:#191c25;--te:#eceff6;--mu:#a0a8ba;--bo:#2b3040;--ac:#ff8a1f;--ok:#4fcf93;--no:#ff8b82}}
+*{box-sizing:border-box;min-width:0}select{max-width:100%}label{flex-wrap:wrap}[hidden]{display:none!important}
+body{margin:0;background:var(--sf);color:var(--te);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 20px 64px;display:grid;gap:20px}
+h1{font-size:26px;margin:0}h2{font-size:17px;margin:0 0 4px}p{margin:0;color:var(--mu)}
+section{background:var(--ca);border:1px solid var(--bo);border-radius:16px;padding:20px;display:grid;gap:14px}
+.riga{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.riga>.sp{flex:1}
+.mod{border:1px solid var(--bo);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center}
+.mod.qui{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}.mod div{flex:1;min-width:0}.mod b{overflow-wrap:anywhere}.mod small{display:block;color:var(--mu)}
+.seg{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid currentColor;margin-left:8px;white-space:nowrap}
+.ottimo{color:var(--ok)}.lento,.no{color:var(--no)}.ok{color:var(--mu)}.scelto{color:var(--ac)}
+button,select,input{font:inherit;color:inherit;background:var(--ca);border:1px solid var(--bo);border-radius:10px;padding:8px 14px}
+button{cursor:pointer}button.pri{background:var(--ac);border-color:var(--ac);color:#fff}button:disabled{opacity:.5;cursor:default}
+@media(prefers-color-scheme:dark){button.pri{color:#16181f}}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}input[type=search],input[type=text]{flex:1;min-width:140px}
+label{display:flex;gap:10px;align-items:center}progress{width:100%;accent-color:var(--ac)}kbd{border:1px solid var(--bo);border-radius:6px;padding:1px 7px;font:inherit;color:var(--te)}
+</style></head><body><main>
+<header class="riga"><h1>Dettatura Libera</h1><span class="sp"></span><p id="uso"></p></header>
+<section><div><h2 data-t="modello"></h2><p id="pc"></p></div><progress id="barra" max="1" value="0" hidden></progress><p id="avanti" role="status" hidden></p>
+<div id="elenco" style="display:grid;gap:10px"></div>
+<div class="riga"><button id="prova" data-t="prova"></button><p id="esito" role="status"></p></div></section>
+<section><div><h2 data-t="altri"></h2><p data-t="altri_p"></p></div>
+<form class="riga" id="fc"><input type="search" id="parole" maxlength="80"><button data-t="cerca"></button></form><p id="fuori" role="status" hidden></p><div id="trovati" style="display:grid;gap:10px"></div></section>
+<section><h2 data-t="come"></h2>
+<div class="riga"><label><span data-t="lingua"></span><select id="lingua"></select></label><label><span data-t="mic"></span><select id="microfono"></select></label>
+<label><span data-t="modo"></span><select id="modo"></select></label></div>
+<label><input type="checkbox" id="pulizia"><span data-t="pulizia"></span></label>
+<div class="riga"><label><span data-t="riposo"></span><select id="spegni_dopo_min"></select></label></div></section>
+<section><div><h2 data-t="diz"></h2><p data-t="diz_p"></p></div><div id="diz" style="display:grid;gap:8px"></div>
+<form class="riga" id="fd"><input type="text" id="dico" maxlength="60"><input type="text" id="scrivi" maxlength="200"><button data-t="aggiungi"></button></form></section>
+</main><script>
+'use strict';
+const T={it:{modello:'Il modello',prova:'Provalo: parla 5 secondi',altri:'Cerca altri modelli',altri_p:'Cerca su Hugging Face i modelli già pronti e ti dice se il tuo PC li regge. Esce su internet solo quando premi Cerca o Scarica.',
+cerca:'Cerca',come:'Come detti',lingua:'Lingua',mic:'Microfono',modo:'Tasto',pulizia:'Togli «ehm» e parole ripetute',riposo:'Libera la memoria dopo',diz:'Il tuo dizionario',
+diz_p:'Nomi e parole che Whisper sbaglia. La seconda casella è come va scritta; vuota = uguale.',aggiungi:'Aggiungi',togli:'Togli',scarica:'Scarica',usa:'Usa questo',in_uso:'In uso',consigliato:'Consigliato per il tuo PC',
+ottimo:'Veloce',ok:'Va bene',lento:'Lento',no:'Non ci sta',tenuto:'Tieni premuto',tocco:'Tocca per iniziare e finire',entrambi:'Tutti e due',predef:'Quello di Windows',mai:'Mai',min:'min',
+cuda:'sulla scheda video',cpu:'sul processore',attesa:'attesa',misurata:'misurata qui',stimata:'stimata',da_provare:'attesa da provare',disco:'manca spazio sul disco',memoria:'manca memoria',occupata:'adesso la scheda è occupata da altro',
+nessuna:'nessuna scheda NVIDIA: si lavora sul processore',scarico:'Scarico',rete:'Non riesco a raggiungere Hugging Face.',niente:'Nessun modello pronto con queste parole.',cerco:'Cerco…',parla:'Parla adesso…',muto:'Non ho sentito niente: controlla il microfono.',motore:'Il modello non è partito.',
+errscarico:'Lo scaricamento si è fermato: premi di nuovo Scarica, riprende da lì.',uso:'Tieni premuto {k} e parla',licenza:'licenza',parole:'per esempio: turbo, italian, medical',dico:'Sento',scrivi:'Scrivo'},
+en:{modello:'The model',prova:'Try it: speak for 5 seconds',altri:'Search more models',altri_p:'Searches Hugging Face for ready-made models and tells you whether your PC can run them. Goes online only when you press Search or Download.',
+cerca:'Search',come:'How you dictate',lingua:'Language',mic:'Microphone',modo:'Key',pulizia:'Remove fillers and repeated words',riposo:'Free memory after',diz:'Your dictionary',
+diz_p:'Names and words Whisper gets wrong. The second box is how to write them; empty = the same.',aggiungi:'Add',togli:'Remove',scarica:'Download',usa:'Use this',in_uso:'In use',consigliato:'Recommended for your PC',
+ottimo:'Fast',ok:'Fine',lento:'Slow',no:"Won't fit",tenuto:'Hold',tocco:'Tap to start and stop',entrambi:'Both',predef:'Windows default',mai:'Never',min:'min',
+cuda:'on the graphics card',cpu:'on the processor',attesa:'wait',misurata:'measured here',stimata:'estimated',da_provare:'wait not known yet',disco:'not enough disk space',memoria:'not enough memory',occupata:'the graphics card is busy right now',
+nessuna:'no NVIDIA card: runs on the processor',scarico:'Downloading',rete:"Can't reach Hugging Face.",niente:'No ready-made model matches.',cerco:'Searching…',parla:'Speak now…',muto:'Heard nothing: check the microphone.',motore:"The model didn't start.",
+errscarico:'The download stopped: press Download again to resume.',uso:'Hold {k} and speak',licenza:'license',parole:'for example: turbo, german, medical',dico:'I hear',scrivi:'I write'}};
+const $=s=>document.querySelector(s),el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n;};
+const LINGUE={it:'Italiano',en:'English',es:'Español',fr:'Français',de:'Deutsch',pt:'Português'};
+const TASTI={0xA2:'Ctrl',0xA4:'Alt',0xA0:'Shift',0xA3:'Ctrl destro',0xA1:'Shift destro',0x5B:'Win'};
+let s=null,t=T.it,timer=null;
+const chiedi=async(u,d)=>{const r=await fetch(u,d?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}:{});return r.json();};
+function opzioni(sel,voci,scelto){sel.replaceChildren(...voci.map(([v,x])=>{const o=el('option','',x);o.value=v;o.selected=String(v)===String(scelto);return o;}));}
+const gb=mb=>(mb/1024).toLocaleString(document.documentElement.lang,{maximumFractionDigits:1})+' GB';
+function carta(m,consigliato){
+  const qui=s.imp.modello===m.repo,n=el('div','mod'+(qui?' qui':'')),d=el('div'),b=el('b','',m.id);d.append(b,el('span','seg '+m.giudizio,t[m.giudizio]));
+  if(consigliato)d.append(el('span','seg scelto',t.consigliato));
+  const a=[m.mb>=1000?gb(m.mb):m.mb+' MB'];
+  if(m.giudizio==='no')a.push(t[m.perche]);else{a.push(t[m.dove]);a.push(m.attesa_s?t.attesa+' ~'+m.attesa_s.toLocaleString(document.documentElement.lang)+' s ('+(m.misurata?t.misurata:t.stimata)+')':t.da_provare);}
+  if(m.avvisi.includes('scheda_occupata'))a.push(t.occupata);if(m.licenza)a.push(t.licenza+' '+m.licenza);
+  d.append(el('small','',a.join(' · ')));
+  const k=el('button',consigliato&&!m.scaricato?'pri':'',qui?t.in_uso:m.scaricato?t.usa:t.scarica);k.disabled=qui||(!m.scaricato&&(m.giudizio==='no'||!!s.scarico.repo));
+  k.onclick=async()=>{k.disabled=true;await chiedi(m.scaricato?'/usa':'/scarica',{repo:m.repo});m.scaricato=m.scaricato||false;leggi();};n.append(d,k);return n;}
+let trovati=[];
+function disegna(){
+  t=T[s.imp.lingua==='it'?'it':'en'];document.documentElement.lang=s.imp.lingua==='it'?'it':'en';
+  document.querySelectorAll('[data-t]').forEach(n=>{n.textContent=t[n.dataset.t];});
+  $('#uso').replaceChildren(...t.uso.split('{k}').flatMap((x,i)=>i?[el('kbd','',s.imp.tasto.map(k=>TASTI[k]||(k>=48&&k<=90?String.fromCharCode(k):'#'+k)).join(' + ')),x]:[x]));
+  const p=s.pc;$('#pc').textContent=(p.scheda?p.scheda.nome+', '+gb(p.scheda.mb):t.nessuna)+' · '+gb(p.ram_mb)+' RAM';
+  const sc=s.modelli.filter(m=>m.id===s.scelto),altri=s.modelli.filter(m=>m.id!==s.scelto);$('#elenco').replaceChildren(...sc.concat(altri.reverse()).map(m=>carta(m,m.id===s.scelto)));
+  trovati.forEach(m=>{if(s.imp.modello===m.repo)m.scaricato=true;});$('#trovati').replaceChildren(...trovati.map(m=>carta(m,false)));
+  const q=s.scarico,b=$('#barra'),av=$('#avanti');b.hidden=!q.repo;if(q.repo&&q.totale)b.value=q.fatti/q.totale;else b.removeAttribute('value');
+  av.hidden=!q.repo&&!q.errore;av.textContent=q.repo?t.scarico+' '+q.repo+(q.totale?' · '+Math.round(q.fatti/q.totale*100)+'%':''):q.errore?t.errscarico:'';
+  const pr=s.prova;$('#prova').disabled=s.provando||!s.imp.modello;$('#esito').textContent=s.provando?t.parla:!pr?'':pr.errore?t[pr.errore]:'«'+pr.testo+'» · '+pr.attesa_s.toLocaleString(document.documentElement.lang)+' s '+t[pr.dove];
+  if(document.activeElement===null||!['SELECT','INPUT'].includes(document.activeElement.tagName)){
+    opzioni($('#lingua'),Object.entries(LINGUE),s.imp.lingua);opzioni($('#modo'),['entrambi','tenuto','tocco'].map(m=>[m,t[m]]),s.imp.modo);
+    opzioni($('#microfono'),[[-1,t.predef],...s.microfoni.filter(m=>m.id>=0).map(m=>[m.id,m.nome])],s.imp.microfono);
+    opzioni($('#spegni_dopo_min'),[2,10,60].map(n=>[n,n+' '+t.min]).concat([[0,t.mai]]),s.imp.spegni_dopo_min);$('#pulizia').checked=s.imp.pulizia;}
+  $('#parole').placeholder=t.parole;$('#parole').setAttribute('aria-label',t.altri);$('#dico').placeholder=t.dico;$('#scrivi').placeholder=t.scrivi;$('#dico').setAttribute('aria-label',t.dico);$('#scrivi').setAttribute('aria-label',t.scrivi);
+  $('#diz').replaceChildren(...s.imp.dizionario.map((v,i)=>{const r=el('div','riga'),k=el('button','',t.togli);k.onclick=()=>imposta({dizionario:s.imp.dizionario.filter((_,j)=>j!==i)});
+    k.setAttribute('aria-label',t.togli+' '+v.dico);r.append(el('span','',v.dico+(v.scrivi?' → '+v.scrivi:'')),el('span','sp'),k);return r;}));}
+async function leggi(){clearTimeout(timer);try{s=await chiedi('/stato');if(s.ok)disegna();}catch(e){}timer=setTimeout(leggi,s&&(s.provando||s.scarico.repo)?600:5000);}
+const imposta=async d=>{await chiedi('/imposta',d);leggi();};
+for(const k of['lingua','modo'])$('#'+k).onchange=e=>{const v=e.target.value;e.target.blur();imposta({[k]:v});};
+for(const k of['microfono','spegni_dopo_min'])$('#'+k).onchange=e=>{const v=Number(e.target.value);e.target.blur();imposta({[k]:v});};
+$('#pulizia').onchange=e=>{const v=e.target.checked;e.target.blur();imposta({pulizia:v});};$('#prova').onclick=async()=>{await chiedi('/prova',{});leggi();};
+$('#fc').onsubmit=async e=>{e.preventDefault();const f=$('#fuori');f.hidden=false;f.textContent=t.cerco;let r;try{r=await chiedi('/cerca',{parole:$('#parole').value});}catch(x){r={ok:false};}
+  trovati=r.ok?r.trovati:[];f.textContent=r.ok?(trovati.length?'':t.niente):t.rete;f.hidden=!f.textContent;disegna();};
+$('#fd').onsubmit=e=>{e.preventDefault();const d=$('#dico').value.trim();if(!d)return;imposta({dizionario:[...s.imp.dizionario,{dico:d,scrivi:$('#scrivi').value.trim()}]});$('#dico').value=$('#scrivi').value='';$('#dico').focus();};
+leggi();
+</script></body></html>
