@@ -10,7 +10,8 @@ import pytest
 from pinflow import comandi_voce, correzione, domande, impostazioni, lingua, pannello, pulizia
 
 CASA = Path(lingua.__file__).parent
-UGUALI = {"PinFlow", "Claude", "Claude Code", "Pi", "Groq", "Whisper", "🤖 Claude Code", "Vault", "App", "Chat", "Mail", "No", "10 min", "GB", "English", "×", "Obsidian", "chat", "mail"}
+UGUALI = {"PinFlow", "Instagram", "GitHub", "Claude", "Claude Code", "Pi", "Groq", "Whisper", "🤖 Claude Code", "Vault", "App", "Chat", "Mail", "No", "10 min",
+          "GB", "English", "×", "Obsidian", "chat", "mail"}
 
 
 @pytest.fixture

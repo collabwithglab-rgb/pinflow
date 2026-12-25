@@ -151,7 +151,7 @@ def test_ico_valido_con_256():
 def test_pagina_senza_risorse_esterne_e_senza_testo_in_html():
     cartella = Path(pn.__file__).parent
     for nome in ("pannello.html", "pannello.css", "pannello.js"):
-        testo = (cartella / nome).read_text(encoding="utf-8")
+        testo = re.sub(r"<a [^>]*>", "", (cartella / nome).read_text(encoding="utf-8"))  # un link si apre solo se lo tocchi
         esterni = re.findall(r"""(?:src|href)=["']https?://|url\(["']?https?://|fetch\(["']https?://|@import""", testo)
         assert esterni == [], nome
     js = (cartella / "pannello.js").read_text(encoding="utf-8")

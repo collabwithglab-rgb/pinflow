@@ -4,7 +4,7 @@ import ctypes.wintypes as wt
 import math
 from pathlib import Path
 
-from pinflow import testo_dw
+from pinflow import logo, testo_dw
 from pinflow.barra_logica import ALTEZZA_CHIAMATA, LARGO_SI, MARGINE_SI
 from pinflow.lingua import t
 
@@ -53,6 +53,8 @@ _FIRME = {
     "GdipDeletePath": [_V],
     "GdipResetPath": [_V],
     "GdipAddPathArc": [_V, _F, _F, _F, _F, _F, _F],
+    "GdipAddPathLine": [_V, _F, _F, _F, _F],
+    "GdipAddPathBezier": [_V, *[_F] * 8],
     "GdipClosePathFigure": [_V],
     "GdipFillPath": [_V, _V, _V],
     "GdipSetClipPath": [_V, _V, _I],
@@ -337,13 +339,27 @@ def icona_vassoio(stato: str) -> int:
 
 
 def disegna_icona(t: Tela, lato: int, colore: int = BIANCO) -> None:
-    """Quadrato nero morbido con tre barrette: la stessa icona sul desktop e accanto all'orologio."""
+    """Il logo su un quadrato morbido: lo stesso sul desktop, nella finestra e accanto all'orologio, dove il colore dice lo stato."""
     g, d = gdip(), gdip().d
-    d.GdipScaleWorldTransform(t.gr, lato / 32.0, lato / 32.0, 0)
-    _pillola(g, 1.0, 1.0, 30.0, 30.0, 9.0)
-    _riempi(g, t.gr, _argb(0x161616, 1.0))
-    d.GdipSetPenWidth(g.penna, 3.5)
-    d.GdipSetPenColor(g.penna, _argb(colore, 1.0))
-    for x, mezza in ((9.0, 3.0), (16.0, 8.0), (23.0, 4.5)):
-        d.GdipDrawLine(t.gr, g.penna, x, 16.0 - mezza, x, 16.0 + mezza)
+    piccola = lato < 40
+    largo = 345.0 if piccola else 440.0  # quanto logo sta nel quadrato
+    d.GdipScaleWorldTransform(t.gr, lato / largo, lato / largo, 0)
+    d.GdipTranslateWorldTransform(t.gr, largo / 2.0 - logo.CENTRO[0], largo / 2.0 - logo.CENTRO[1], 0)
+    _pillola(g, logo.CENTRO[0] - largo / 2.0, logo.CENTRO[1] - largo / 2.0, largo, largo, largo * 0.24)
+    _riempi(g, t.gr, _argb(logo.FONDO, 1.0))
+    for x, y, w, h in logo.BARRE_PICCOLE if piccola else logo.BARRE:
+        _pillola(g, x, y, w, h, w / 2.0)
+        _riempi(g, t.gr, _argb(logo.GRIGIO if colore == BIANCO else colore, 1.0))
+    d.GdipResetPath(g.percorso)
+    qui = [0.0, 0.0]
+    for comando, n in logo.tratti():
+        if comando == "Z":
+            d.GdipClosePathFigure(g.percorso)
+            continue
+        if comando == "L":
+            d.GdipAddPathLine(g.percorso, *qui, *n)
+        elif comando == "C":
+            d.GdipAddPathBezier(g.percorso, *qui, *n)
+        qui = n[-2:]
+    _riempi(g, t.gr, _argb(BIANCO if colore == ROSSO else colore, 1.0))
     d.GdipFlush(t.gr, 1)

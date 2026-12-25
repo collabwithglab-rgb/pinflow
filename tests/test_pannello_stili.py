@@ -44,7 +44,7 @@ def test_pagine_nuove_servite_e_collegate(aperto):  # noqa: F811
     for js in ("/pannello_snippet.js", "/pannello_stili.js"):
         assert f'src="{js}"' in html
     assert "Snippet vocali" in html and "Stile per app" in html and "Ctrl+Alt, poi R" in html
-    assert not re.search(r"https?://(?!127\.0\.0\.1|www\.w3\.org)", html)
+    assert not re.search(r"https?://(?!127\.0\.0\.1|www\.w3\.org)", re.sub(r"<a [^>]*>", "", html))
 
 
 def test_i_dati_vanno_con_textcontent():

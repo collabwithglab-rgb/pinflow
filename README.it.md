@@ -1,5 +1,7 @@
 # PinFlow
 
+![PinFlow](docs/logo.svg)
+
 **Tieni premuto un tasto, parla, lascia: il testo compare dove stavi scrivendo.** Whisper gira sul tuo PC, senza account né abbonamenti. E funziona nei due sensi con i tuoi agenti: parli a Claude Code, a Pi o a un modello locale, e loro possono fare una domanda a *te* e ascoltare la risposta.
 [Read in English](README.md)
 
@@ -30,6 +32,8 @@ A questo comando serve [Git](https://git-scm.com/). Senza scheda NVIDIA togli `[
 | `pinflow installa` / `disinstalla` | mette o toglie l'icona sul desktop e l'avvio con Windows |
 | `pinflow voci` | installa la voce naturale sul PC (Kokoro, circa 3 GB) |
 | `pinflow mcp` | il server MCP, lo avviano gli agenti |
+
+Si apre in una finestra sua: `F11` per lo schermo intero, `Ctrl +` e `Ctrl -` per ingrandire o rimpicciolire tutto, `Ctrl 0` per tornare come prima. Usa WebView2, che in Windows 11 c'è già; dove manca, la pagina si apre in una finestra di Edge o Chrome.
 
 ## Collega gli agenti
 

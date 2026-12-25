@@ -28,6 +28,7 @@ MODI_VALIDI = ("tenuto", "tocco", "entrambi")
 TIENI_PRONTO_VALIDI = (10, 60, "sempre")
 POSIZIONI_VALIDE = ("basso", "alto")
 DIMENSIONI_VALIDE = (100, 110, 115, 120, 130, 145)  # % della barra; una per i monitor 2K e oltre, una per il 1080p
+ZOOM_MIN, ZOOM_MAX = 60, 220
 LINGUE_VALIDE = ("it", "en", "es", "fr", "de", "pt")
 STILI_VALIDI = ("chat", "mail", "appunti", "codice")  # «appunti» = la correzione di sempre, «codice» = nessuna correzione AI
 
@@ -65,6 +66,7 @@ _PREDEFINITI: dict = {
     "avvio": False,
     "statistiche_parole": False,  # conteggi di parole e correzioni, solo locali
     "tema": "auto",
+    "zoom": 100,  # % della finestra: Ctrl e +, −, 0
     # dettatura → agente: g motore locale, p Pi, c Claude Code; frecce col modificatore scelto
     "agente": {"predefinito": "g", "attivi": ["g", "p", "c"], "modificatore": "shift", "acceso": False,
                "agire": False,  # True = Pi e Claude Code possono anche cambiare file
@@ -205,6 +207,9 @@ def normalizza(dati: dict | None) -> dict:
     for chiave in ("dimensione", "dimensione_1080"):
         if str(dati.get(chiave)) in {str(d) for d in DIMENSIONI_VALIDE} and not isinstance(dati.get(chiave), bool):
             base[chiave] = int(dati[chiave])
+    zoom = dati.get("zoom")
+    if isinstance(zoom, int) and not isinstance(zoom, bool) and ZOOM_MIN <= zoom <= ZOOM_MAX:
+        base["zoom"] = zoom
     if dati.get("posizione") in POSIZIONI_VALIDE:
         base["posizione"] = dati["posizione"]
     if isinstance(dati.get("suoni"), bool):

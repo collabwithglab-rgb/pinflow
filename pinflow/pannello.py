@@ -1,7 +1,6 @@
-"""mini dashboard: pagina locale in una finestra di Edge. Il server vive solo a pannello aperto."""
+"""mini dashboard: pagina locale nella finestra di PinFlow (finestra.py). Il server vive solo a pannello aperto."""
 import json
 import logging
-import os
 import secrets
 import subprocess
 import threading
@@ -17,8 +16,8 @@ from pinflow import (
     chiave,
     collega_agenti,
     collegamenti,
+    finestra,
     impara,
-    impostazioni,
     lingua,
     locale_ai,
     microfono,
@@ -35,14 +34,12 @@ __all__ = ["BATTITO_MAX_S", "Pannello", "vram", "voce_stato"]
 
 log = logging.getLogger("pinflow")
 CARTELLA = Path(__file__).resolve().parent
-EDGE = next((p for p in (Path(os.environ.get(v, "")) / c for c in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe")
-                         for v in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")) if p.is_file()), Path("msedge.exe"))
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 RITORNO_S = 2.5  # una pagina ricaricata torna in meno di un secondo
 BATTITO_MAX_S = 90  # una finestra in secondo piano rallenta i timer: non chiudere troppo in fretta
 TIPI = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
 FILE_PAGINA = {"/app": "pannello.html", "/pannello.css": "pannello.css", "/pannello.js": "pannello.js",
-               "/lingua.js": "lingua.js", "/pannello_agente.js": "pannello_agente.js", "/pannello_impara.js": "pannello_impara.js",
+               "/lingua.js": "lingua.js", "/pannello_finestra.js": "pannello_finestra.js", "/pannello_agente.js": "pannello_agente.js", "/pannello_impara.js": "pannello_impara.js",
                "/pannello_modelli.js": "pannello_modelli.js", "/pannello_parole.js": "pannello_parole.js", "/pannello_rifai.js": "pannello_rifai.js", "/pannello_snippet.js": "pannello_snippet.js",
                "/pannello_stili.js": "pannello_stili.js"}
 
@@ -102,8 +99,9 @@ def voce_stato(app) -> dict:
 
 
 class Pannello:
-    def __init__(self, app, percorso_edge: Path = EDGE, popen=subprocess.Popen, fn_avvio=collegamenti.imposta_avvio) -> None:
+    def __init__(self, app, percorso_edge: Path | None = None, popen=subprocess.Popen, fn_avvio=collegamenti.imposta_avvio) -> None:
         self.app, self.edge, self._popen, self.fn_avvio = app, percorso_edge, popen, fn_avvio
+        self._finestra: subprocess.Popen | None = None  # il processo della nostra finestra; None se l'ha aperta un browser
         self.srv: ThreadingHTTPServer | None = None
         self.token, self.cookie = "", ""
         self.ultimo_battito = 0.0
@@ -125,21 +123,23 @@ class Pannello:
             threading.Thread(target=self.srv.serve_forever, name="pinflow-pannello", daemon=True).start()
             threading.Thread(target=self._guardia, name="pinflow-battito", daemon=True).start()
             url = f"http://127.0.0.1:{self.srv.server_address[1]}/?t={self.token}"
-        dati = impostazioni.CARTELLA_DATI / "edge"
+        cmd = finestra.comando_browser(url, self.edge) if self.edge else finestra.comando(url)
         try:
-            self._popen([str(self.edge), f"--app={url}", f"--user-data-dir={dati}", "--window-size=760,860",
-                         "--no-first-run", "--no-default-browser-check", "--disable-features=Translate"], creationflags=NOWIN)
+            proc = self._popen(cmd, creationflags=NOWIN, cwd=str(CARTELLA.parent))
+            self._finestra = proc if "pinflow.finestra" in cmd else None
         except OSError:
-            log.warning("pannello: Edge non partito", exc_info=True)
+            log.warning("pannello: finestra non partita", exc_info=True)
             self.chiudi()
 
     def _davanti(self) -> None:
         try:
             import win32gui
 
-            finestra = win32gui.FindWindow(None, "PinFlow")
-            if finestra:
-                win32gui.SetForegroundWindow(finestra)
+            nostra = win32gui.FindWindow(None, "PinFlow")
+            if nostra:
+                if win32gui.IsIconic(nostra):
+                    win32gui.ShowWindow(nostra, 9)  # SW_RESTORE
+                win32gui.SetForegroundWindow(nostra)
         except Exception:
             log.debug("pannello: non portato davanti", exc_info=True)
 
@@ -168,9 +168,12 @@ class Pannello:
     def chiudi(self) -> None:
         with self._lock:
             srv, self.srv, self.in_uscita = self.srv, None, False
+            aperta, self._finestra = self._finestra, None
             ferma = getattr(self, "_ferma", None)
         if ferma is not None:
             ferma.set()
+        if aperta is not None and aperta.poll() is None:  # senza l'app la finestra non serve a niente
+            aperta.terminate()
         if srv is not None:
             self.app.prova_microfono(False)
             self.app.pausa_tasti = False
