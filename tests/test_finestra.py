@@ -40,7 +40,7 @@ def test_se_la_finestra_fallisce_usa_il_browser(monkeypatch):
 def test_crediti_e_logo_nella_pagina():
     html = (Path(finestra.__file__).parent / "pannello.html").read_text(encoding="utf-8")
     assert set(re.findall(r'<a [^>]*href="(https://[^"]+)"', html)) == {
-        "https://giuseppz.vercel.app", "https://instagram.com/giuseppz_", "https://x.com/giuseppz_", "https://github.com/collabwithglab-rgb"}
+        "https://www.youtube.com/@giuseppz", "https://giuseppz.vercel.app", "https://instagram.com/giuseppz_", "https://x.com/giuseppz_", "https://github.com/collabwithglab-rgb"}
     assert logo.PUNTINA.replace(" ", "")[:60] in html.replace(" ", "")
 
 
