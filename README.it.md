@@ -3,6 +3,8 @@
 **Tieni premuto un tasto, parla, lascia: il testo compare dove stavi scrivendo.** Whisper gira sul tuo PC, senza account né abbonamenti. E funziona nei due sensi con i tuoi agenti: parli a Claude Code, a Pi o a un modello locale, e loro possono fare una domanda a *te* e ascoltare la risposta.
 [Read in English](README.md)
 
+![PinFlow consiglia un modello Whisper per questo PC](docs/pinflow.png)
+
 - **Detti ovunque.** Tieni `Ctrl + Alt`, parla, lascia. Una barra piccola mostra la voce e le parole mentre arrivano. Dizionario, frasi pronte, uno stile per ogni programma, cronologia.
 - **Ti dice quale modello prendere.** Guarda scheda video, memoria e processore e ti consiglia un Whisper in parole semplici. Una prova di 5 secondi mette poi la velocità *vera* del tuo PC al posto della stima. Puoi anche cercare su Hugging Face e vedere subito se il PC regge un modello.
 - **Chiedi a un agente.** Premi `P` mentre detti e la domanda va al motore locale, a Pi o a Claude Code: scegli con `Shift + frecce`. La risposta compare nella barra e può essere letta ad alta voce.
