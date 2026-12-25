@@ -282,7 +282,7 @@ class AppDettatura(LavoroMixin, ChiamateMixin, InvioMixin, RiscriviMixin, Agente
                   "cerca": sessione["cerca"], "agente": sessione.get("agente"), "riscrivi": bool(sessione.get("riscrivi"))}
         with self._lock:  # «Riprova» rifà tutto l'audio, senza pezzi; mai una riscrittura (la selezione non ci sarebbe più)
             self.ultimo_audio = None if lavoro["riscrivi"] else dict(lavoro)
-        lavoro["anticipo"] = sessione.pop("anticipo", None)  # l'collegamento aperto alla P va con la sua dettatura (mai in «Riprova»)
+        lavoro["anticipo"] = sessione.pop("anticipo", None)  # il collegamento aperto alla P va con la sua dettatura (mai in «Riprova»)
         if lavoro["riscrivi"]:  # la selezione catturata resta legata a questa dettatura, anche se ne parte un'altra
             lavoro["sessione"] = sessione
         if pezzi is not None:
@@ -290,7 +290,7 @@ class AppDettatura(LavoroMixin, ChiamateMixin, InvioMixin, RiscriviMixin, Agente
         self._coda.put(lavoro | {"t_coda": time.monotonic()})  # t_coda: il log dei tempi (app_lavoro)
         self._agente_selezione(sessione)  # dopo la coda, così il lavoro non aspetta la cattura
 
-    def _elabora(self, lavoro: dict) -> None:  # ogni uscita che non va all'agente (vuota, fallita, errore) chiude l'collegamento
+    def _elabora(self, lavoro: dict) -> None:  # ogni uscita che non va all'agente (vuota, fallita, errore) chiude il collegamento
         try:
             super()._elabora(lavoro)
         finally:

@@ -111,18 +111,18 @@ class AgenteMixin:
                 self.gancio.spegni()
             self._suona("errore")
             self._imposta_stato("fallita", "Niente microfono")
-        finally:  # annullata, scartata, muta, microfono rotto: il lavoro non è partito e l'collegamento della P si chiude
+        finally:  # annullata, scartata, muta, microfono rotto: il lavoro non è partito e il collegamento della P si chiude
             self._lascia_anticipo(sessione.pop("anticipo", None))
 
     # ---- G1: collegamento aperto alla P ----
     def _prepara_agente(self, s: dict) -> None:
-        """Alla P (o «Rispondi»): l'collegamento parte ora, così a testo pronto c'è già (~0,8 s in meno). Non blocca: Popen è nel
+        """Alla P (o «Rispondi»): il collegamento parte ora, così a testo pronto c'è già (~0,8 s in meno). Non blocca: Popen è nel
         thread della maniglia. Se la registrazione è finita proprio adesso il suo lavoro non la porta: si chiude qui."""
         if self._fn_prepara_agente is None or s.get("anticipo") is not None:
             return
         try:
             m = self._fn_prepara_agente()
-        except Exception:  # noqa: BLE001  senza anticipo la domanda apre l'collegamento come prima
+        except Exception:  # noqa: BLE001  senza anticipo la domanda apre il collegamento come prima
             log.warning("agente: collegamento anticipato non preparato", exc_info=True)
             return
         self._anticipi.add(m)
@@ -157,7 +157,7 @@ class AgenteMixin:
         if evento == AGENTE and s is not None and not s.get("cerca") and not s.get("agente"):
             self._riapplica_agente()
             s["agente"] = "m" if self.domanda_aperta() else self.cervello  # si sta rispondendo a un agente: non è una domanda nuova
-            self._prepara_agente(s)  # il cervello sta nella riga JSON, l'collegamento è lo stesso: Shift+frecce dopo non cambiano nulla
+            self._prepara_agente(s)  # il cervello sta nella riga JSON, il collegamento è lo stesso: Shift+frecce dopo non cambiano nulla
             self._scheda_da_chiudere = False  # la scheda in corso resta, la risposta nuova prenderà il suo posto
             self._selezione = None
             self.scheda_aperta = False

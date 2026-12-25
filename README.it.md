@@ -7,7 +7,7 @@
 
 - **Detti ovunque.** Tieni `Ctrl + Alt`, parla, lascia. Una barra piccola mostra la voce e le parole mentre arrivano. Dizionario, frasi pronte, uno stile per ogni programma, cronologia.
 - **Ti dice quale modello prendere.** Guarda scheda video, memoria e processore e ti consiglia un Whisper in parole semplici. Una prova di 5 secondi mette poi la velocità *vera* del tuo PC al posto della stima. Puoi anche cercare su Hugging Face e vedere subito se il PC regge un modello.
-- **Chiedi a un agente.** Premi `P` mentre detti e la domanda va al motore locale, a Pi o a Claude Code: scegli con `Shift + frecce`. La risposta compare nella barra e può essere letta ad alta voce.
+- **Chiedi a un agente.** Accendi **Domande all'agente** in **Impostazioni > Agente**, poi premi `P` mentre detti e la domanda va al motore locale, a Pi o a Claude Code: scegli con `Shift + frecce`. La risposta compare nella barra e può essere letta ad alta voce.
 - **Gli agenti chiedono a te.** Con MCP un agente mostra una domanda nella barra e aspetta: rispondi parlando. Può anche farti trascrivere un file audio sul PC.
 - **Le tue note, se vuoi.** Indica un vault di Obsidian o una cartella di note Markdown: il motore locale ci cerca dentro per risponderti.
 
@@ -16,18 +16,18 @@ L'app parla italiano e inglese: segue Windows, oppure scegli in **Impostazioni >
 ## Installazione (Windows 10/11, Python 3.11 o più recente)
 
 ```powershell
-pip install "pinflow[nvidia] @ git+https://github.com/<utente>/pinflow"
+pip install "pinflow[nvidia] @ git+https://github.com/collabwithglab-rgb/pinflow"
 pinflow
 ```
 
-Senza scheda NVIDIA togli `[nvidia]`. Non installare `pinflow` da PyPI: quel nome è di un altro progetto. La prima volta si apre la finestra: vai in **Modelli**, premi **Scarica e usa**, poi tieni `Ctrl + Alt` e parla.
+A questo comando serve [Git](https://git-scm.com/). Senza scheda NVIDIA togli `[nvidia]`. Non installare `pinflow` da PyPI: quel nome è di un altro progetto. La prima volta si apre la finestra: vai in **Modelli**, premi **Scarica e usa**, poi tieni `Ctrl + Alt` e parla.
 
 | Comando | Che cosa fa |
 |---|---|
 | `pinflow` | apre l'app |
 | `pinflow consiglia` | quale modello va bene per questo PC |
 | `pinflow cerca turbo` | cerca modelli dal terminale |
-| `pinflow installa` / `disinstalla` | mette o toglie l'icona sul desktop |
+| `pinflow installa` / `disinstalla` | mette o toglie l'icona sul desktop e l'avvio con Windows |
 | `pinflow voci` | installa la voce naturale sul PC (Kokoro, circa 3 GB) |
 | `pinflow mcp` | il server MCP, lo avviano gli agenti |
 

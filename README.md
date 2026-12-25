@@ -7,7 +7,7 @@
 
 - **Dictate anywhere.** Hold `Ctrl + Alt`, speak, release. A small bar shows your voice and the words as they come. Dictionary, voice snippets, a style per app, history.
 - **It tells you which model to get.** It looks at your graphics card, memory and processor and recommends a Whisper model in plain words. A 5-second test then replaces the estimate with the *real* speed of your PC. You can also search Hugging Face and see right away whether your PC can run a model.
-- **Ask an agent.** Press `P` while dictating and the question goes to your local model, Pi or Claude Code: pick with `Shift + arrows`. The answer appears in the bar, and can be read aloud.
+- **Ask an agent.** Turn on **Questions to the agent** in **Settings > Agent**, then press `P` while dictating and the question goes to your local model, Pi or Claude Code: pick with `Shift + arrows`. The answer appears in the bar, and can be read aloud.
 - **Agents can ask you.** Through MCP, an agent shows a question in the bar and waits. You answer by talking. It can also have audio files transcribed on your PC.
 - **Your notes, if you want.** Point it at an Obsidian vault or any folder of Markdown notes: the local model searches it to answer you.
 
@@ -16,18 +16,18 @@ The app speaks English and Italian: it follows Windows, or you choose in **Setti
 ## Install (Windows 10/11, Python 3.11+)
 
 ```powershell
-pip install "pinflow[nvidia] @ git+https://github.com/<user>/pinflow"
+pip install "pinflow[nvidia] @ git+https://github.com/collabwithglab-rgb/pinflow"
 pinflow
 ```
 
-No NVIDIA card? Drop `[nvidia]`. Do not install `pinflow` from PyPI: that name belongs to another project. The first time, the window opens: go to **Models**, press **Download and use**, then hold `Ctrl + Alt` and speak.
+This command needs [Git](https://git-scm.com). No NVIDIA card? Drop `[nvidia]`. Do not install `pinflow` from PyPI: that name belongs to another project. The first time, the window opens: go to **Models**, press **Download and use**, then hold `Ctrl + Alt` and speak.
 
 | Command | What it does |
 |---|---|
 | `pinflow` | opens the app |
 | `pinflow consiglia` | which model suits this PC |
 | `pinflow cerca turbo` | search models from the terminal |
-| `pinflow installa` / `disinstalla` | add or remove the desktop shortcut |
+| `pinflow installa` / `disinstalla` | add or remove the desktop shortcut and the start with Windows |
 | `pinflow voci` | install the natural local voice (Kokoro, about 3 GB) |
 | `pinflow mcp` | the MCP server, started by the agents |
 
