@@ -3,6 +3,8 @@
 **Hold a key, speak, release: the text appears where you were typing.** Whisper runs on your PC, with no account and no subscription. And it works both ways with your coding agents: talk to Claude Code, Pi or a local model, and let them ask *you* a question and hear the answer.
 [Leggi in italiano](README.it.md)
 
+![PinFlow recommends a Whisper model for this PC](docs/pinflow.png)
+
 - **Dictate anywhere.** Hold `Ctrl + Alt`, speak, release. A small bar shows your voice and the words as they come. Dictionary, voice snippets, a style per app, history.
 - **It tells you which model to get.** It looks at your graphics card, memory and processor and recommends a Whisper model in plain words. A 5-second test then replaces the estimate with the *real* speed of your PC. You can also search Hugging Face and see right away whether your PC can run a model.
 - **Ask an agent.** Press `P` while dictating and the question goes to your local model, Pi or Claude Code: pick with `Shift + arrows`. The answer appears in the bar, and can be read aloud.
