@@ -16,8 +16,15 @@ _DOPPIE_VOLUTE = frozenset({
 })
 
 
-def _sostituisci_doppia(m: re.Match) -> str:
-    return m.group(0) if m.group(1).lower() in _DOPPIE_VOLUTE else m.group(1)
+_RE_ESITAZIONE_EN = re.compile(r"(?<!\w)(?:u+m+|u+h+|h+m{2,})(?!\w)(?:\s*[,;:.…]+)?", re.IGNORECASE)  # in portoghese «um» è una parola
+_DOPPIE_VOLUTE_EN = _DOPPIE_VOLUTE | {"that", "had", "very", "bye", "so", "really", "many", "yes", "now", "there", "well", "please", "far",
+                                     "never", "more", "knock", "night", "hey", "yeah", "okay", "wait", "go", "come", "again"}
+
+
+def _togli_doppie(testo: str, volute: frozenset) -> str:
+    return _RE_DOPPIA_PAROLA.sub(lambda m: m.group(0) if m.group(1).lower() in volute else m.group(1), testo)
+
+
 _RE_SPAZIO_PUNT = re.compile(r"\s+([,.;:!?])")
 
 
@@ -81,7 +88,7 @@ def _maiuscola_iniziale(testo: str) -> str:
     return testo
 
 
-def pulisci(testo: str, dizionario: list[dict] | tuple[dict, ...] = (), attiva: bool = True) -> str:
+def pulisci(testo: str, dizionario: list[dict] | tuple[dict, ...] = (), attiva: bool = True, lingua: str = "it") -> str:
     """Pulisce esitazioni, parole duplicate, spazi e applica il dizionario."""
     t = re.sub(r"[\r\n]+", " ", testo or "").strip()
     if not t:
@@ -89,11 +96,14 @@ def pulisci(testo: str, dizionario: list[dict] | tuple[dict, ...] = (), attiva: 
     t, url_salvati = _proteggi_url(t)
     if attiva:
         t = _RE_ESITAZIONE.sub(" ", t)
+        if lingua == "en":
+            t = _RE_ESITAZIONE_EN.sub(" ", t)
+        volute = _DOPPIE_VOLUTE_EN if lingua == "en" else _DOPPIE_VOLUTE
         # Ripetizioni consecutive (es. "che che", ma mai dentro una parola o numeri)
         precedente = None
         while precedente != t:
             precedente = t
-            t = _RE_DOPPIA_PAROLA.sub(_sostituisci_doppia, t)
+            t = _togli_doppie(t, volute)
     t, rimpiazzi_diz = _applica_dizionario(t, dizionario)
     t = _RE_SPAZIO_PUNT.sub(r"\1", t)
     t = re.sub(r"\s{2,}", " ", t).strip()

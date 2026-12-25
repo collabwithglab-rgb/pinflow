@@ -43,5 +43,5 @@ class Nuvola:
         if stile == "codice" or not imp.get("correzione", False):  # nei terminali e negli editor il testo resta letterale
             return testo, None
         if stile == "appunti":
-            return correzione.correggi(testo, imp.get("dizionario") or (), privato)
-        return correzione.correggi(testo, imp.get("dizionario") or (), privato, stile=stile)
+            return correzione.correggi(testo, imp.get("dizionario") or (), privato, lingua=str(imp.get("lingua") or "it"))
+        return correzione.correggi(testo, imp.get("dizionario") or (), privato, stile=stile, lingua=str(imp.get("lingua") or "it"))

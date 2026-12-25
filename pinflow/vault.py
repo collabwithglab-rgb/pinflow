@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from pinflow import impostazioni
+from pinflow.lingua import t
 
 __all__ = ["cartella_note", "cerca", "conta", "contiene", "leggi", "radice"]
 
@@ -93,6 +94,12 @@ def leggi(nota: str) -> dict:
     return {"ok": True, "nota": f.relative_to(casa).as_posix(), "testo": testo[:MASSIMO_NOTA], "tagliata": len(testo) > MASSIMO_NOTA}
 
 
+def _nome(casa: Path, sotto: str) -> str:
+    """Nella lingua dell'app; se la cartella italiana c'è già, si continua lì."""
+    return sotto if (casa / sotto).is_dir() else t(sotto)
+
+
 def cartella_note(sotto: str) -> Path:
     """Dove PinFlow scrive le sue note: nel vault se c'è, altrimenti in Documenti."""
-    return (radice() or Path.home() / "Documents") / "PinFlow" / sotto
+    casa = (radice() or Path.home() / "Documents") / "PinFlow"
+    return casa / _nome(casa, sotto)

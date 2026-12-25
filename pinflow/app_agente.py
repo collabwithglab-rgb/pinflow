@@ -14,6 +14,7 @@ from collections.abc import Callable
 from pinflow import cattura_selezione, domande, frasi, impostazioni, parole_vista, sforzo
 from pinflow.corsia import Corsia
 from pinflow.fumetto import Fumetto
+from pinflow.lingua import t
 from pinflow.tasto_agente import AGENTE, CERVELLO, CHIUDI, INVIA, RISPONDI, VK_LEFT, VK_P, VK_RETURN, VK_RIGHT, GancioAgente, prossimo
 from pinflow.voce_risposta import VoceRisposta
 
@@ -206,7 +207,7 @@ class AgenteMixin:
             self._riapplica_agente()
             if self._sessione is None:
                 self.gancio.accendi("scheda")
-        self._notifica_agente({"ok": True, "testo": testo, "piede": {}, "fase": "risposta", "cervello": "m", "domanda": f"{chi} ti chiede"})
+        self._notifica_agente({"ok": True, "testo": testo, "piede": {}, "fase": "risposta", "cervello": "m", "domanda": t(f"{chi} ti chiede")})
         if self.impostazioni.get("voce_risposta") and self._sessione is None:
             self.voce.parla(testo)
 
@@ -226,7 +227,7 @@ class AgenteMixin:
             self.scheda_aperta = False  # come una domanda fallita: la barra mostra l'errore e si chiude
             if self._sessione is None:
                 self.gancio.spegni()
-            self._notifica_agente({"fase": "errore", "cervello": cervello, "errore": r.get("errore") or "Non riuscito",
+            self._notifica_agente({"fase": "errore", "cervello": cervello, "errore": t(r.get("errore") or "Non riuscito"),
                                    "appunti": False})
             return
         self.scheda_aperta, self._risposta, self._conferme = True, str(r.get("testo") or ""), []
@@ -266,7 +267,7 @@ class AgenteMixin:
             self._chiedi_agente(testo, cervello, cattura, anticipo)
         except Exception:  # noqa: BLE001  mai una barra ferma su «Penso»
             log.warning("agente: errore imprevisto", exc_info=True)
-            self._notifica_agente({"fase": "errore", "cervello": cervello, "errore": "Non riuscita", "appunti": False})
+            self._notifica_agente({"fase": "errore", "cervello": cervello, "errore": t("Non riuscita"), "appunti": False})
             self._stato_lavoro("fallita", "Non riuscita")
         finally:
             self._lascia_anticipo(anticipo)
@@ -282,7 +283,7 @@ class AgenteMixin:
         sel = cattura.risultato() if cattura is not None else None  # già pronta (parallela alla trascrizione)
         if sel is not None and sel.testo:
             log.info("agente: selezione allegata (%s caratteri, cattura %s ms)", len(sel.testo), sel.ms)
-        testo = domande.metti_punti(testo)  # la correzione AI qui non passa, il «?» lo mette una regola fissa
+        testo = domande.metti_punti(testo, str(self.impostazioni.get("lingua") or "it"))  # la correzione AI qui non passa, il «?» lo mette una regola fissa
         invio, testo = cattura_selezione.componi_domanda(testo, sel)  # `testo` = quel che si vede nella scheda
         self._notifica_agente({"fase": "pensa", "cervello": cervello, "domanda": testo})
         if self.impostazioni.get("voce_risposta"):
@@ -301,7 +302,7 @@ class AgenteMixin:
             with self._lock_scrivi:  # mai negli appunti a metà di una dettatura che il lavoratore sta incollando
                 copiata = self._fn_copia(invio)
             self._notifica_agente({"fase": "errore", "cervello": cervello,
-                                   "errore": (esito or {}).get("errore") or "Agente non raggiungibile",
+                                   "errore": t((esito or {}).get("errore") or "Agente non raggiungibile"),
                                    "appunti": bool(copiata)})
             self._stato_lavoro("fallita", "Domanda negli appunti" if copiata else "Agente non raggiungibile")
             self.voce.lascia()

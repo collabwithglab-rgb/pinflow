@@ -7,6 +7,8 @@ le righe meno importanti: non sporge mai dalla scheda. Il disegno sta in `barra_
 from collections.abc import Callable
 from datetime import datetime
 
+from pinflow.lingua import mille, t
+
 __all__ = ["MARGINE", "PAD_X", "PAD_Y", "StatoToken", "costruisci", "mil", "orario"]
 
 MARGINE, PAD_X, PAD_Y = 10.0, 14.0, 12.0
@@ -19,7 +21,7 @@ Misura = Callable[..., float]
 
 
 def mil(n: float) -> str:
-    return f"{int(n):,}".replace(",", ".")
+    return mille(n)
 
 
 def _num(v) -> float | None:
@@ -34,18 +36,17 @@ def orario(iso, adesso: datetime | None = None) -> str:
     except (ValueError, TypeError):
         return ""
     adesso = adesso or datetime.now()
-    quando = "" if d.date() == adesso.date() else f"il {d:%d/%m} "
-    return f"{quando}alle {d:%H:%M}"
+    return t(f"alle {d:%H:%M}" if d.date() == adesso.date() else f"il {d:%d/%m} alle {d:%H:%M}")
 
 
 def _plurale(n: float, uno: str, molti: str) -> str:
-    return f"{mil(n)} {uno if int(n) == 1 else molti}"
+    return t(f"{mil(n)} {uno if int(n) == 1 else molti}")
 
 
 def _meta(det: dict, adesso: datetime | None) -> str:
     pezzi = []
     if det.get("inizio") and (q := orario(det["inizio"], adesso)):
-        pezzi.append(f"Iniziata {q}")
+        pezzi.append(t(f"Iniziata {q}"))
     if (m := _num(det.get("messaggi"))) is not None:
         pezzi.append(_plurale(m, "messaggio", "messaggi"))
     if (c := _num(det.get("compressioni"))) is not None:
@@ -65,7 +66,7 @@ def _contesto(piede: dict, det: dict) -> tuple[str, float, float | None, float |
     compressione a 32k» (💻: 64k di finestra, compressione a 32k)."""
     usati, soglia, ctx = _num(det.get("usati")), _num(det.get("soglia")), _num(det.get("contesto"))
     if usati is not None and soglia and ctx and ctx != soglia:
-        return (f"contesto {_k(usati)} su {_k(ctx)} · compressione a {_k(soglia)}",
+        return (t(f"contesto {_k(usati)} su {_k(ctx)} · compressione a {_k(soglia)}"),
                 max(0.0, min(1.0, usati / soglia)), usati, soglia)
     if usati is not None and soglia:
         return f"{mil(usati)} / {mil(soglia)}", max(0.0, min(1.0, usati / soglia)), usati, soglia
@@ -77,10 +78,10 @@ def _contesto(piede: dict, det: dict) -> tuple[str, float, float | None, float |
 
 def _avviso(frazione: float, usati: float | None, soglia: float | None) -> str:
     if frazione >= SOGLIA_AVVISO:
-        return f"Conviene /nuovo: la conversazione è al {int(frazione * 100)}%"
+        return t(f"Conviene /nuovo: la conversazione è al {int(frazione * 100)}%")
     if usati is not None and soglia:
         manca = round((SOGLIA_AVVISO * soglia - usati) / 100.0) * 100
-        return f"Al 70% conviene /nuovo: mancano ~{mil(manca)} token"
+        return t(f"Al 70% conviene /nuovo: mancano ~{mil(manca)} token")
     return ""
 
 
@@ -88,20 +89,20 @@ def _righe(piede: dict, det: dict) -> dict[str, tuple[str, str]]:
     """Chiave ➜ (etichetta, valore), solo per i dati presenti."""
     out: dict[str, tuple[str, str]] = {}
     letti, cache, scritti = _num(det.get("letti")), _num(det.get("cache")), _num(det.get("scritti"))
-    parti = [f"{mil(letti)} letti"] if letti is not None else []
-    parti += [f"{mil(scritti)} scritti"] if scritti is not None else []
+    parti = [t(f"{mil(letti)} letti")] if letti is not None else []
+    parti += [t(f"{mil(scritti)} scritti")] if scritti is not None else []
     if parti:
-        out["tok"] = ("Token della sessione", " · ".join(parti))
+        out["tok"] = (t("Token della sessione"), " · ".join(parti))
     if cache is not None:
         quota = f"{round(100 * cache / (letti + cache))}% · " if letti is not None and letti + cache > 0 else ""
-        out["cache"] = ("Riusati dalla cache", f"{quota}{mil(cache)} token")
+        out["cache"] = (t("Riusati dalla cache"), quota + t(f"{mil(cache)} token"))
     if piede.get("modello"):
-        out["mod"] = ("Modello", str(piede["modello"]))
+        out["mod"] = (t("Modello"), t(str(piede["modello"])))
     oggi, lim = _num(piede.get("oggi")), _num(det.get("limite_oggi"))
     if oggi is not None:
-        out["oggi"] = ("Risposte oggi", f"{mil(oggi)} di ~{mil(lim)}" if lim else mil(oggi))
-    if (t := _num(piede.get("toks"))) is not None:
-        out["toks"] = ("Velocità", f"{round(t)} tok/s")
+        out["oggi"] = (t("Risposte oggi"), t(f"{mil(oggi)} di ~{mil(lim)}") if lim else mil(oggi))
+    if (vel := _num(piede.get("toks"))) is not None:
+        out["toks"] = (t("Velocità"), f"{round(vel)} tok/s")
     return out
 
 
@@ -128,7 +129,7 @@ def costruisci(piede: dict | None, misura: Misura, spazio: float, adesso: dateti
     if "titolo" not in scelti or "ctx" not in scelti:  # nemmeno titolo + barra: una riga sola col contesto
         if ctx is None or spazio < 2 * PAD_C + H_UNA:
             return None
-        return {"w": larghezza, "h": 2 * PAD_C + H_UNA, "ops": [{"k": "ctx1", "y": PAD_C, "etichetta": "Contesto usato", "valore": ctx[0],
+        return {"w": larghezza, "h": 2 * PAD_C + H_UNA, "ops": [{"k": "ctx1", "y": PAD_C, "etichetta": t("Contesto usato"), "valore": ctx[0],
                                                                   "x": dentro - misura(ctx[0])}]}
     if len(scelti) < 2:
         return None
@@ -137,13 +138,13 @@ def costruisci(piede: dict | None, misura: Misura, spazio: float, adesso: dateti
         if nome not in scelti:
             continue
         if nome == "titolo":
-            ops.append({"k": "titolo", "y": y, "t": "Conversazione"})
+            ops.append({"k": "titolo", "y": y, "t": t("Conversazione")})
             y += H_TITOLO
         elif nome == "meta":
             ops.append({"k": "meta", "y": y, "t": _taglia(meta, dentro, misura)})
             y += H_META
         elif nome == "ctx":
-            ops.append({"k": "ctx", "y": y, "etichetta": "Contesto usato", "valore": ctx[0], "x": dentro - misura(ctx[0]),
+            ops.append({"k": "ctx", "y": y, "etichetta": t("Contesto usato"), "valore": ctx[0], "x": dentro - misura(ctx[0]),
                         "frazione": ctx[1]})
             y += H_CTX
         elif nome == "avviso":

@@ -19,6 +19,7 @@ from pinflow import (
     collegamenti,
     impara,
     impostazioni,
+    lingua,
     locale_ai,
     microfono,
     modelli_vista,
@@ -37,10 +38,11 @@ CARTELLA = Path(__file__).resolve().parent
 EDGE = next((p for p in (Path(os.environ.get(v, "")) / c for c in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe")
                          for v in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")) if p.is_file()), Path("msedge.exe"))
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+RITORNO_S = 2.5  # una pagina ricaricata torna in meno di un secondo
 BATTITO_MAX_S = 90  # una finestra in secondo piano rallenta i timer: non chiudere troppo in fretta
 TIPI = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
 FILE_PAGINA = {"/app": "pannello.html", "/pannello.css": "pannello.css", "/pannello.js": "pannello.js",
-               "/pannello_agente.js": "pannello_agente.js", "/pannello_impara.js": "pannello_impara.js",
+               "/lingua.js": "lingua.js", "/pannello_agente.js": "pannello_agente.js", "/pannello_impara.js": "pannello_impara.js",
                "/pannello_modelli.js": "pannello_modelli.js", "/pannello_parole.js": "pannello_parole.js", "/pannello_rifai.js": "pannello_rifai.js", "/pannello_snippet.js": "pannello_snippet.js",
                "/pannello_stili.js": "pannello_stili.js"}
 
@@ -57,6 +59,17 @@ def vram(caldo: bool, dove: str, locale: bool, whisper_gb: float = 2.2) -> dict:
     return {"ok": True, "usata": round(usata, 1), "tetto": round(tetto, 1), "whisper": round(whisper, 1),
             "altro": round(max(0.0, usata - whisper), 1), "nome_altro": "Modello locale e altre" if locale else "Altre app",
             "libera": round(max(0.0, tetto - usata), 1)}
+
+
+def _nella_lingua(f: Path) -> bytes:
+    """La pagina parte già nella lingua giusta: `lang` nell'HTML e la tabella davanti a lingua.js (vuota in italiano)."""
+    corpo, ora = f.read_bytes(), lingua.corrente()
+    if f.name == "pannello.html":
+        return corpo.replace(b'<html lang="it"', f'<html lang="{ora}"'.encode(), 1)
+    if f.name == "lingua.js":
+        diz = lingua.tabella() if ora == "en" else {}
+        return f"const LINGUA={json.dumps(ora)},DIZ={json.dumps(diz, ensure_ascii=False)};\n".encode() + corpo
+    return corpo
 
 
 _MEMO: dict = {}  # (funzione, argomenti) ➜ (istante, valore): nvidia-smi e tasklist non vanno lanciati a ogni /stato (ogni 5 s)
@@ -94,11 +107,14 @@ class Pannello:
         self.srv: ThreadingHTTPServer | None = None
         self.token, self.cookie = "", ""
         self.ultimo_battito = 0.0
+        self.in_uscita = False  # la pagina se n'è andata: chiusa, o solo ricaricata?
         self._lock = threading.Lock()
         self.modelli = modelli_vista.ModelliVista(app)
         self.su_impostazioni = lambda: None  # avvia.py: accende o spegne il collegamento per gli agenti
 
     def apri(self) -> None:
+        if self.in_uscita:  # riaperta un attimo dopo averla chiusa: la finestra di prima non c'è più
+            self.chiudi()
         with self._lock:
             if self.srv is not None:
                 self._davanti()
@@ -137,9 +153,21 @@ class Pannello:
             if time.monotonic() - self.ultimo_battito > BATTITO_MAX_S:
                 self.chiudi()
 
+    def congeda(self) -> None:
+        """La pagina saluta anche quando viene ricaricata (F5, cambio di lingua): si chiude solo se non torna subito."""
+        srv, self.in_uscita = self.srv, True
+
+        def _verifica() -> None:
+            if self.in_uscita and self.srv is srv:
+                self.chiudi()
+
+        t = threading.Timer(RITORNO_S, _verifica)
+        t.daemon = True
+        t.start()
+
     def chiudi(self) -> None:
         with self._lock:
-            srv, self.srv = self.srv, None
+            srv, self.srv, self.in_uscita = self.srv, None, False
             ferma = getattr(self, "_ferma", None)
         if ferma is not None:
             ferma.set()
@@ -247,10 +275,10 @@ def _crea_gestore(p: Pannello):
                 return self._invia(302, b"", extra=(("Set-Cookie", cookie), ("Location", "/app")))
             if not self._autorizzato():
                 return self._json({"errore": "sessione"}, 403)
-            p.ultimo_battito = time.monotonic()
+            p.ultimo_battito, p.in_uscita = time.monotonic(), False
             if u.path in FILE_PAGINA:
                 f = CARTELLA / FILE_PAGINA[u.path]
-                return self._invia(200, f.read_bytes(), TIPI[f.suffix])
+                return self._invia(200, _nella_lingua(f), TIPI[f.suffix])
             if u.path == "/stato":
                 return self._json(voce_stato(p.app))
             if u.path == "/impostazioni":
@@ -284,7 +312,7 @@ def _crea_gestore(p: Pannello):
         def do_POST(self):
             if not self._autorizzato():
                 return self._json({"errore": "sessione"}, 403)
-            p.ultimo_battito = time.monotonic()
+            p.ultimo_battito, p.in_uscita = time.monotonic(), False
             try:
                 n = min(int(self.headers.get("Content-Length") or 0), 256_000)
                 dati = json.loads(self.rfile.read(n) or b"{}")
@@ -333,7 +361,7 @@ def _crea_gestore(p: Pannello):
                 return self._json({"ok": ritratto.apri(parole_vista.base(p.app))})
             if self.path == "/chiudi":
                 self._json({"ok": True})
-                return threading.Thread(target=p.chiudi, daemon=True).start()
+                return p.congeda()
             return self._json({}, 404)
 
     return Gestore

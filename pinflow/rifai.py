@@ -140,7 +140,7 @@ def _rifai(app, indice, quando, motore, stile) -> dict:
         grezzo, errore = _riconosci(app, motore, wav, imp)
         if grezzo is None:
             return {"ok": False, "errore": errore}
-        partenza = pulizia.pulisci(grezzo, imp.get("dizionario") or (), bool(imp.get("pulizia", True)))
+        partenza = pulizia.pulisci(grezzo, imp.get("dizionario") or (), bool(imp.get("pulizia", True)), str(imp.get("lingua") or "it"))
         if not partenza:
             return {"ok": False, "errore": "Non ho sentito nessuna parola."}
     else:

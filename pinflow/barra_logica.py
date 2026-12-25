@@ -5,6 +5,7 @@ from collections.abc import Callable
 from pinflow.barra_agente import BLOCCATO, CHIP_X, Chip, configura_agente, larghezza_chip
 from pinflow.barra_passi import Passi
 from pinflow.barra_scheda import LARGO, Scheda
+from pinflow.lingua import t
 
 __all__ = ["STATI_CHIAMATA", "ALTEZZA", "ALTEZZA_CHIAMATA", "LARGO_SI", "MARGINE_SI", "TEL_X", "K_MOLLA", "C_MOLLA", "N_BARRETTE", "STATI_BARRA", "Modello", "Molla", "Onda", "livello_voce",
            "configura"]
@@ -102,7 +103,7 @@ class Onda:
 
 def configura(stato: str, messaggio: str, misura: Callable[[str], float], cervello: str = "") -> dict:
     """Larghezza della pillola, posizione dell'onda e pezzi visibili per ogni stato."""
-    testo = "" if stato == "agente" else messaggio or _TESTI.get(stato, "")
+    testo = "" if stato == "agente" else t(messaggio or _TESTI.get(stato, ""))
     lt = 2.0 * math.ceil(misura(testo) / 2.0) if testo else 0.0  # pari: il bordo cade su un pixel intero e le lettere non si sfocano
     cfg = {"w": 44.0, "onda": True, "onda_x": None, "msg_x": 18.0, "punti_x": 0.0, "h": float(ALTEZZA), "testo": testo, "pezzi": (),
            "tm_dx": 67.0, "chip": 0.0}

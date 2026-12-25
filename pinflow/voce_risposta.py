@@ -14,6 +14,8 @@ import threading
 import weakref
 from collections.abc import Callable
 
+from pinflow import lingua
+
 __all__ = ["FRASE_PROVA", "LIMITE_CARATTERI", "LIMITE_S", "MOTORI", "Motore", "MotoreWindows", "ORDINE", "VOCE_PREDEFINITA", "VOCE_PRINCIPALE",
            "VOCE_RISERVA", "VoceRisposta", "etichetta_voce", "parla_qualcuno", "pulisci_per_voce", "spezza_voce"]
 
@@ -30,7 +32,7 @@ SCRIPT = (
     "[Console]::InputEncoding=[Text.Encoding]::UTF8;Add-Type -AssemblyName System.Speech;"
     "$r=[Console]::In;$n=$r.ReadLine();$t=$r.ReadToEnd();"
     "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;"
-    "try{$s.SelectVoice($n)}catch{try{$s.SelectVoiceByHints('NotSet','NotSet',0,[Globalization.CultureInfo]'it-IT')}catch{}};"
+    "try{$s.SelectVoice($n)}catch{try{$s.SelectVoiceByHints('NotSet','NotSet',0,[Globalization.CultureInfo]'CULTURA')}catch{}};"
     "$s.Speak($t)"
 )
 SCRIPT_ELENCO = (
@@ -72,8 +74,8 @@ def _elenco_windows() -> list[str]:
     except (OSError, subprocess.SubprocessError):
         return []
     righe = [x.strip().split("|") for x in r.stdout.decode("utf-8", "replace").splitlines() if "|" in x]
-    italiane = [n for n, c in righe if c.lower().startswith("it")]
-    return italiane or [n for n, _c in righe]
+    mie = [n for n, c in righe if c.lower()[:2] in (lingua.corrente(), lingua.del_sistema())]
+    return mie or [n for n, _c in righe]
 
 
 class Motore:
@@ -119,7 +121,7 @@ class MotoreWindows(Motore):
         self.ferma()
         nome = " ".join((voce or VOCE_PREDEFINITA).split())
         try:
-            proc = self._runner(["powershell", "-NoProfile", "-NonInteractive", "-Command", SCRIPT])
+            proc = self._runner(["powershell", "-NoProfile", "-NonInteractive", "-Command", SCRIPT.replace("CULTURA", "en-US" if lingua.corrente() == "en" else "it-IT")])
             proc.stdin.write((nome + "\n" + testo).encode("utf-8"))
             proc.stdin.close()
         except (OSError, ValueError):
@@ -250,7 +252,7 @@ class VoceRisposta:
         """Pulsante «Prova»: una frase con la voce indicata (o la principale), SENZA ripiego: si sente quella vera."""
         principale, _r = self._scelte()
         scelta = spezza_voce(voce, "windows") if voce else principale
-        return self._prova_catena(FRASE_PROVA, [scelta])
+        return self._prova_catena(lingua.t(FRASE_PROVA), [scelta])
 
     def elenco(self) -> dict:
         """Voci per i due menu: [{id, nome}] (solo motori disponibili) + le due scelte attuali."""

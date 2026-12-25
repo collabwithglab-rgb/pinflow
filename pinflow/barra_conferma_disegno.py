@@ -8,6 +8,7 @@ import ctypes
 from pinflow.barra_conferma import ALTO_BOT, PAD_IN, RIGA_C, Conferme
 from pinflow.barra_disegno import AMBRA, BIANCO, _argb, _pillola
 from pinflow.barra_scheda import taglia
+from pinflow.lingua import t
 
 __all__ = ["disegna_conferme"]
 
@@ -53,14 +54,14 @@ def disegna_conferme(g, gr, conf: Conferme, stati: list[dict], x0: float, y0: fl
         yt = yb + (ALTO_BOT - 15.0) / 2.0
         if s["stato"] == "attesa":
             _bottone(g, gr, x0 + xn, yb, wn, 0.12, alfa)
-            testo(g, gr, "No", x0 + xn + (wn - misura("No")) / 2.0, yt, _argb(BIANCO, alfa))
+            testo(g, gr, t("No"), x0 + xn + (wn - misura(t("No"))) / 2.0, yt, _argb(BIANCO, alfa))
             _bottone(g, gr, x0 + xs, yb, ws, 0.22, alfa)
             c = s["carica"]
             if c > 0.0:  # il bianco entra da sinistra in 1 s (ritaglio sul rettangolo che cresce)
                 g.d.GdipSetClipRect(gr, x0 + xs, yb, ws * c, ALTO_BOT, 0)
                 _bottone(g, gr, x0 + xs, yb, ws, 1.0, alfa)
                 g.d.GdipResetClip(gr)
-            scritta = "Conferma"
+            scritta = t("Conferma")
             xt = x0 + xs + (ws - misura(scritta) - 15.0) / 2.0
             colore = _argb(SCURO, (0.35 + 0.6 * c) * alfa)
             _spunta(g, gr, xt, yt + 3.0, colore)
@@ -68,9 +69,9 @@ def disegna_conferme(g, gr, conf: Conferme, stati: list[dict], x0: float, y0: fl
             continue
         a = (s["fade"] if s["stato"] == "fatto" else 1.0) * alfa
         if s["stato"] == "faccio":
-            testo(g, gr, "Lo faccio…", x0 + PAD_IN, yt, _argb(BIANCO, 0.6 * alfa))
+            testo(g, gr, t("Lo faccio…"), x0 + PAD_IN, yt, _argb(BIANCO, 0.6 * alfa))
         elif v["ok"]:
             _spunta(g, gr, x0 + PAD_IN, yt + 3.0, _argb(VERDE_CHIARO, a))
-            testo(g, gr, taglia(v["esito"] or "Fatto", largo, misura), x0 + PAD_IN + 16.0, yt, _argb(VERDE_CHIARO, a))
+            testo(g, gr, taglia(t(v["esito"] or "Fatto"), largo, misura), x0 + PAD_IN + 16.0, yt, _argb(VERDE_CHIARO, a))
         else:
-            testo(g, gr, taglia(v["esito"] or "Non riuscita", largo, misura), x0 + PAD_IN, yt, _argb(AMBRA, a))
+            testo(g, gr, taglia(t(v["esito"] or "Non riuscita"), largo, misura), x0 + PAD_IN, yt, _argb(AMBRA, a))

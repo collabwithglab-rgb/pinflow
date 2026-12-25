@@ -8,6 +8,8 @@ Con una conferma in sospeso la scheda non si chiude da sola (`in_sospeso`).
 import re
 from collections.abc import Callable
 
+from pinflow.lingua import t
+
 __all__ = ["ARMA", "Conferme", "ALTO_BOT"]
 
 PAD_IN, RIGA_C, MAX_RIGHE_C, ALTO_BOT, GAP, SPAZIO = 12.0, 17.0, 2, 30.0, 8.0, 10.0
@@ -40,7 +42,7 @@ class Conferme:
         self.voci: list[dict] = []
         y = 0.0
         for v in voci[:3]:
-            righe = _righe(_SIMBOLI.sub("", str(v.get("testo") or "")) or "Azione da confermare", larghezza - 2 * PAD_IN, misura)
+            righe = _righe(_SIMBOLI.sub("", str(v.get("testo") or "")) or t("Azione da confermare"), larghezza - 2 * PAD_IN, misura)
             h = PAD_IN + len(righe) * RIGA_C + SPAZIO + ALTO_BOT + PAD_IN
             self.voci.append({"chiave": str(v.get("chiave") or ""), "righe": righe, "y": y, "h": h,
                               "stato": "attesa", "esito": "", "ok": True, "t": -10.0})

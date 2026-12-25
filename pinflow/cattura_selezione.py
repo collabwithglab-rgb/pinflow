@@ -18,6 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from pinflow import appunti_salvati, scrivi
+from pinflow.lingua import t
 from pinflow.tasto import INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP
 
 __all__ = ["ATTESA_COPIA_S", "AVVISO_SELEZIONE", "CLASSI_TERMINALE", "MAX_CARATTERI", "Selezione", "Cattura", "cattura",
@@ -153,8 +154,9 @@ def componi_domanda(domanda: str, sel: Selezione | None) -> tuple[str, str]:
     """(testo per l'agente, testo da mostrare nella scheda). Senza selezione le due cose sono la domanda."""
     if sel is None or not sel.testo:
         return domanda, domanda
-    nota = f"\n(selezione troncata ai primi {MAX_CARATTERI} caratteri)" if sel.troncato else ""
-    return f"{domanda}\n\nTesto selezionato:\n«««{neutralizza(sel.testo)}»»»\n{AVVISO_SELEZIONE}{nota}", f"{ETICHETTA} · {domanda}"
+    nota = "\n" + t(f"(selezione troncata ai primi {MAX_CARATTERI} caratteri)") if sel.troncato else ""
+    titolo = t("Testo selezionato:")
+    return f"{domanda}\n\n{titolo}\n«««{neutralizza(sel.testo)}»»»\n{t(AVVISO_SELEZIONE)}{nota}", f"{t(ETICHETTA)} · {domanda}"
 
 
 class Cattura:

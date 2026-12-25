@@ -111,7 +111,7 @@ class LavoroMixin:
         speciale = lavoro.get("agente") or lavoro.get("cerca") or lavoro.get("riscrivi")  # il testo non va scritto com'è
         if imp.get("invio_a_voce", comandi_voce.INVIO_A_VOCE) and not speciale:
             grezzo, invio = comandi_voce.estrai_invio(grezzo)
-        testo = pulizia.pulisci(grezzo, imp.get("dizionario") or (), bool(imp.get("pulizia", True)))
+        testo = pulizia.pulisci(grezzo, imp.get("dizionario") or (), bool(imp.get("pulizia", True)), str(imp.get("lingua") or "it"))
         self.ultima_correzione = None
         hwnd = int(lavoro.get("hwnd") or 0)
         testo_snippet, stile, exe, frase_snippet = None, "appunti", "", None

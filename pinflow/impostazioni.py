@@ -5,6 +5,8 @@ import os
 import secrets
 from pathlib import Path
 
+from pinflow import lingua
+
 __all__ = [
     "CARTELLA_DATI",
     "FILE_IMPOSTAZIONI",
@@ -39,7 +41,8 @@ _PREDEFINITI: dict = {
     "tasto_annulla_ai": [0xA2, 0xA4, 0x5A],  # Ctrl+Alt+Z annulla la correzione AI (testo grezzo)
     "modo": "entrambi",
     "microfono": -1,
-    "lingua": "it",
+    "lingua": "it",  # quella in cui si detta; al primo avvio quella di Windows
+    "lingua_app": "auto",  # i testi dell'app: it, en, o quella di Windows
     "pulizia": True,
     "correzione": False,  # LLM (Groq se c'è la chiave, altrimenti il motore locale) sistema il testo stile Wispr Flow; mai in modo agente
     "groq": False,  # sotto sforzo (o Whisper locale su CPU/freddo) l'audio va a Groq Whisper
@@ -80,7 +83,10 @@ _PREDEFINITI: dict = {
 
 def predefiniti() -> dict:
     """Restituisce una copia fresca delle impostazioni predefinite."""
-    return copy.deepcopy(_PREDEFINITI)
+    base = copy.deepcopy(_PREDEFINITI)
+    if (sistema := lingua.del_sistema()) != "it":
+        base.update(lingua=sistema, voce_nome="windows:Microsoft Zira Desktop", voce_riserva="kokoro:am_michael")
+    return base
 
 
 def _normalizza_tasti(valore, fallback: list[int]) -> list[int]:
@@ -176,6 +182,8 @@ def normalizza(dati: dict | None) -> dict:
         base["microfono"] = mic
     elif isinstance(mic, str) and mic.strip():
         base["microfono"] = mic.strip()
+    if dati.get("lingua_app") in lingua.DISPONIBILI:
+        base["lingua_app"] = dati["lingua_app"]
     if dati.get("lingua") in LINGUE_VALIDE:
         base["lingua"] = dati["lingua"]
     for chiave_bool in ("pulizia", "correzione", "groq", "a_pezzi", "invio_a_voce", "voce_risposta", "taglia_silenzi",

@@ -8,6 +8,8 @@ import math
 import threading
 from collections.abc import Callable
 
+from pinflow.lingua import t
+
 __all__ = ["BLOCCATO", "CHIP_ALTO", "CHIP_RISCRIVI", "CHIP_X", "GLIFI", "NOMI", "Chip", "VistaAgente", "configura_agente", "larghezza_chip"]
 
 NOMI = {"g": "Locale", "p": "Pi", "c": "Claude", "m": "Domanda"}
@@ -24,7 +26,7 @@ _IN_REGISTRAZIONE = _REGISTRA + ("muto",)
 
 
 def larghezza_chip(cervello: str, misura: Callable[[str], float]) -> float:
-    nome = NOMI.get(cervello, "")
+    nome = t(NOMI.get(cervello, ""))
     return 2.0 * math.ceil((CHIP_SX + GLIFO_W + SPAZIO + (misura(nome) if nome else 0.0) + CHIP_DX) / 2.0)
 
 
@@ -73,7 +75,7 @@ class Chip:
                 self.vecchio = ""
         else:
             nome, dx, alfa = self.cervello, 0.0, 1.0
-        return {"w": max(CHIP_ALTO, larghezza), "glifo": GLIFI.get(nome, ""), "nome": NOMI.get(nome, ""), "dx": dx, "alfa": alfa}
+        return {"w": max(CHIP_ALTO, larghezza), "glifo": GLIFI.get(nome, ""), "nome": t(NOMI.get(nome, "")), "dx": dx, "alfa": alfa}
 
 
 class VistaAgente:

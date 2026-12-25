@@ -11,6 +11,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from pinflow import chiave, frasi, locale_ai, parole, ritratto_dati, vault
+from pinflow.lingua import t
 
 __all__ = ["apri", "avvia", "forse_automatico", "modello_acceso", "stato", "ultimi", "valida"]
 
@@ -86,13 +87,13 @@ def _cartella_note() -> Path:
 
 
 def _nota_vault(r: dict) -> str:
-    righe = ["---", f"data: {r['data']}", "fonte: dettatura sul PC, scritto dal modello locale", "---", f"# {r['titolo']}", "",
-             r["sintesi"], "", "## Osservazioni"]
+    righe = ["---", f"data: {r['data']}", "fonte: " + t("dettatura sul PC, scritto dal modello locale"), "---", f"# {r['titolo']}", "",
+             r["sintesi"], "", "## " + t("Osservazioni")]
     righe += [f"- **{o['titolo']}**: {o['fatto']} ➜ {o['consiglio']}" for o in r["osservazioni"]]
-    righe += ["", "## Tratti", " · ".join(f"{k} {v}" for k, v in r["tratti"].items()), "", "## Temi della settimana",
-              " · ".join(f"{t['nome']} {t['pct']}%" for t in r["temi"]), "",
-              f"Dati: {r['numeri'].get('frasi', 0)} frasi, {r['numeri'].get('parole', 0)} parole, "
-              f"{r['numeri'].get('giorni_attivi', 0)} giorni."]
+    righe += ["", "## " + t("Tratti"), " · ".join(f"{t(k)} {v}" for k, v in r["tratti"].items()), "", "## " + t("Temi della settimana"),
+              " · ".join(f"{v['nome']} {v['pct']}%" for v in r["temi"]), "",
+              t(f"Dati: {r['numeri'].get('frasi', 0)} frasi, {r['numeri'].get('parole', 0)} parole, "
+                f"{r['numeri'].get('giorni_attivi', 0)} giorni.")]
     return "\n".join(righe) + "\n"
 
 
@@ -104,7 +105,7 @@ def _salva(r: dict, cartella: Path) -> None:
         vecchio.unlink(missing_ok=True)
     if d := _cartella_note():
         d.mkdir(parents=True, exist_ok=True)
-        (d / f"Ritratto {r['data']}.md").write_text(_nota_vault(r), encoding="utf-8", newline="\n")
+        (d / t(f"Ritratto {r['data']}") + ".md").write_text(_nota_vault(r), encoding="utf-8", newline="\n")
 
 
 def _lavora(cartella: Path, opener) -> None:
@@ -172,7 +173,7 @@ def forse_automatico(cartella: Path, opener=None) -> bool:
 def apri(cartella: Path, fn_apri=None) -> bool:
     """Apre la nota dell'ultimo ritratto (solo quella: il percorso non arriva dalla pagina)."""
     r = (ultimi(cartella, 1) or [None])[0]
-    nota = _cartella_note() / f"Ritratto {r['data']}.md" if r else None
+    nota = _cartella_note() / t(f"Ritratto {r['data']}") + ".md" if r else None
     if nota is None or not nota.is_file():
         return False
     if fn_apri is None:

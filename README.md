@@ -9,7 +9,7 @@
 - **Agents can ask you.** Through MCP, an agent shows a question in the bar and waits. You answer by talking. It can also have audio files transcribed on your PC.
 - **Your notes, if you want.** Point it at an Obsidian vault or any folder of Markdown notes: the local model searches it to answer you.
 
-> The interface is in Italian for now. Dictation works in Italian, English, Spanish, French, German and Portuguese.
+The app speaks English and Italian: it follows Windows, or you choose in **Settings > App**. Dictation also works in Spanish, French, German and Portuguese.
 
 ## Install (Windows 10/11, Python 3.11+)
 
@@ -18,7 +18,7 @@ pip install "pinflow[nvidia] @ git+https://github.com/<user>/pinflow"
 pinflow
 ```
 
-No NVIDIA card? Drop `[nvidia]`. Do not install `pinflow` from PyPI: that name belongs to another project. The first time, the window opens: go to **Modelli**, press **Scarica e usa**, then hold `Ctrl + Alt` and speak.
+No NVIDIA card? Drop `[nvidia]`. Do not install `pinflow` from PyPI: that name belongs to another project. The first time, the window opens: go to **Models**, press **Download and use**, then hold `Ctrl + Alt` and speak.
 
 | Command | What it does |
 |---|---|
@@ -31,13 +31,13 @@ No NVIDIA card? Drop `[nvidia]`. Do not install `pinflow` from PyPI: that name b
 
 ## Connect your agents
 
-In **Impostazioni > Collegamento MCP** turn on **Gli agenti possono parlarti**, then press **Claude Code** or **Pi**. By hand:
+In **Settings > MCP connection** turn on **Agents can talk to you**, then press **Claude Code** or **Pi**. By hand:
 
 ```powershell
 claude mcp add --scope user pinflow -- python -m pinflow mcp
 ```
 
-For Claude Desktop, Cursor and others, **Copia per altri** copies the block to paste in their MCP settings.
+For Claude Desktop, Cursor and others, **Copy for others** copies the block to paste in their MCP settings.
 
 | Tool | What it does |
 |---|---|
@@ -46,7 +46,7 @@ For Claude Desktop, Cursor and others, **Copia per altri** copies the block to p
 | `transcribe_file` | transcribes an audio or video file (needs `ffmpeg`) |
 | `vault_search`, `vault_read` | search and read your notes, only if you allow it |
 
-**Local model:** any OpenAI-compatible server works (llama.cpp, LM Studio, Ollama). Put its address in **Impostazioni > Agente**.
+**Local model:** any OpenAI-compatible server works (llama.cpp, LM Studio, Ollama). Put its address in **Settings > Agent**.
 
 ## What leaves your PC
 
@@ -62,12 +62,12 @@ Nothing, until you decide otherwise. Every item below is off, or waits for your 
 - **The microphone only opens when you press the key**, never because an agent asked. If you turn on call recording, it always asks you first.
 - The local door for agents listens on `127.0.0.1` only, with a new secret at every start, and does not exist while the switch is off.
 - Notes and folders whose name mentions passwords or secrets are never read. Passwords inside other notes are not recognised: keep them elsewhere.
-- By default Pi and Claude Code can read and answer but not change files. **Lasciali agire** lifts that.
+- By default Pi and Claude Code can read and answer but not change files. **Let them act** lifts that.
 - **Recording calls:** many countries require everyone's consent. Tell the others first. It is off by default.
 
 ## Good to know
 
-- Estimated speeds come from published faster-whisper benchmarks and can be off by 2x. Press **Prova** to measure yours.
+- Estimated speeds come from published faster-whisper benchmarks and can be off by 2x. Press **Test** to measure yours.
 - AMD and Intel graphics cards are not used: the engine (CTranslate2) speeds up on NVIDIA only. There it runs on the processor.
 - Windows does not let a normal program type into windows opened as administrator: the text waits in the clipboard, press `Ctrl+V`.
 

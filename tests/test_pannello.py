@@ -249,3 +249,24 @@ def test_guardia_si_sveglia_da_chiudi_con_l_evento_vero(tmp_path: Path, monkeypa
         assert not filo.is_alive()
     finally:
         p.chiudi()
+
+
+def test_ricaricare_la_pagina_non_chiude_la_finestra(aperto, monkeypatch):
+    monkeypatch.setattr(pn, "RITORNO_S", 0.3)
+    p, comandi, _ = aperto
+    srv, (_via, cookie) = p.srv, _entra(p, comandi)
+    _chiedi(p, "POST", "/chiudi", {}, cookie)
+    _chiedi(p, "GET", "/app", None, cookie)  # la pagina è tornata
+    time.sleep(0.6)
+    assert p.srv is srv
+    _chiedi(p, "POST", "/chiudi", {}, cookie)
+    time.sleep(0.6)
+    assert p.srv is None
+
+
+def test_riaprire_subito_dopo_la_chiusura_apre_una_finestra_nuova(aperto):
+    p, comandi, _ = aperto
+    srv, (_via, cookie) = p.srv, _entra(p, comandi)
+    _chiedi(p, "POST", "/chiudi", {}, cookie)
+    p.apri()
+    assert p.srv is not srv and len(comandi) == 2

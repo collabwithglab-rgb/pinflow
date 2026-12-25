@@ -1,6 +1,7 @@
 """A chi va la domanda dettata con la P: motore locale (g), Pi (p) o Claude Code (c). Tutti rispondono con la stessa forma:
 {"ok": True, "testo", "piede"} oppure {"ok": False, "errore"}; durante il lavoro `su_evento` riceve i passi per la barra."""
 from pinflow import agente_cli, locale_ai
+from pinflow.lingua import t
 
 __all__ = ["chiedi", "chiudi", "comando"]
 
@@ -17,7 +18,7 @@ def comando(nome: str, cervello: str) -> dict:
         locale_ai.dimentica()
     else:
         agente_cli.dimentica(cervello)
-    return {"ok": True, "testo": "Conversazione nuova."}
+    return {"ok": True, "testo": t("Conversazione nuova.")}
 
 
 def chiudi() -> None:

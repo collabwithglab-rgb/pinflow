@@ -8,6 +8,7 @@ Il disegno sta in `barra_passi_disegno.py`; le misure sono quelle del testo dell
 from collections.abc import Callable
 
 from pinflow.barra_scheda import a_capo, taglia
+from pinflow.lingua import t
 
 __all__ = ["ALTEZZA_TELA_PASSI", "CY_TELA_PASSI_ALTO", "CY_TELA_PASSI_BASSO", "LARGO", "MAX_PASSI", "Passi", "ancora_riquadro"]
 
@@ -40,7 +41,7 @@ class Passi:
 
     def aggiungi(self, nome: str, dettaglio: str = "") -> None:
         if nome:
-            self.passi.append((str(nome), str(dettaglio or "")))
+            self.passi.append((t(str(nome)), str(dettaglio or "")))
             del self.passi[:-MAX_PASSI]
             self._layout = None
 
@@ -69,7 +70,7 @@ class Passi:
         visibili = self.passi[-VISIBILI:]
         prima = len(self.passi) - len(visibili)
         if prima:
-            ops.append({"k": "piu", "y": y, "t": f"+{prima} prima"})
+            ops.append({"k": "piu", "y": y, "t": t(f"+{prima} prima")})
             y += RIGA_P
         for i, (nome, det) in enumerate(visibili):
             x = PAD_X + MARCA
@@ -80,7 +81,7 @@ class Passi:
             y += RIGA_P
         if ops:
             y += 4.0
-        ops.append({"k": "f", "y": y, "sx": NOMI.get(self.cervello, "")})
+        ops.append({"k": "f", "y": y, "sx": t(NOMI.get(self.cervello, ""))})
         return {"w": LARGO, "h": y + RIGA_F + PAD_Y, "ops": ops, "raggio": RAGGIO}
 
     def passo(self, dt: float, sopra: bool, secondi: float | None = None) -> dict | None:

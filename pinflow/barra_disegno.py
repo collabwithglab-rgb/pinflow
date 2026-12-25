@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pinflow import testo_dw
 from pinflow.barra_logica import ALTEZZA_CHIAMATA, LARGO_SI, MARGINE_SI
+from pinflow.lingua import t
 
 __all__ = ["ALTEZZA_TELA", "CY_TELA", "LARGHEZZA_TELA", "Tela", "disegna", "disegna_icona", "elemento_a", "gdip", "icona_vassoio",
            "misura_testo"]
@@ -253,7 +254,7 @@ def disegna(tela: Tela, f: dict, dpi: float = 1.0) -> None:
     if p["r"] > 0.01:
         _pillola(g, sx + w - 70.0, -13.0, 64.0, 26.0)
         _riempi(g, gr, _argb(BIANCO, p["r"]))
-        _scrivi(g, gr, "Riprova", sx + w - 60.0, _argb(NERO_PILLOLA, p["r"]))
+        _scrivi(g, gr, t("Riprova"), sx + w - 60.0, _argb(NERO_PILLOLA, p["r"]))
     if p["k"] > 0.01 and f["spunta"] > 0.0:
         _spunta(g, gr, f["spunta"], p["k"])
     if p["d"] > 0.01:  # tre pallini che si accendono uno dopo l'altro, un giro ogni 1,2 s

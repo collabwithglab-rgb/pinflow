@@ -7,6 +7,8 @@ import secrets
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from pinflow import lingua
+
 __all__ = [
     "FILE_PAROLE",
     "MAX_CORREZIONI",
@@ -26,6 +28,7 @@ MAX_CORREZIONI = 500
 GIORNI_TENUTI = 90
 MAX_PAROLE_LATO = 3
 RIEMPITIVI = ("cioè", "tipo", "praticamente", "allora", "quindi", "ecco", "insomma", "diciamo", "comunque", "boh")
+RIEMPITIVI_EN = ("like", "basically", "actually", "literally", "honestly", "anyway", "well", "okay", "right", "so")
 
 STOPWORD = frozenset(
     "il lo la i gli le un uno una l un'"  # noqa: SIM905
@@ -35,10 +38,13 @@ STOPWORD = frozenset(
     " è sono sei siamo siete era ero eri erano sarà sarò essere stato stata stati state sta sto stai stanno"
     " ho hai ha abbiamo avete hanno avere avuto aveva avevo avevano avrà ci mi ti si vi lo ne"
     " questo questa questi queste quello quella quelli quelle mio mia tuo tua suo sua"
-    " io tu lui lei noi voi loro già poi ora così molto poco tutto tutti ancora".split()
+    " io tu lui lei noi voi loro già poi ora così molto poco tutto tutti ancora"
+    " the an and or but of to at on for from with by as is are was were be been am do does did have has had will would can could should"
+    " i you he she it we they me him her us them my your his its our their this that these those there here what which who when where"
+    " why how not if then than just very also about into out up down over all some any no s t re ll ve m d don isn didn doesn".split()
 )
 
-_RE_PAROLA = re.compile(r"[a-zàèéìíòóùú0-9]+")
+_RE_PAROLA = re.compile(r"[^\W_]+")
 
 
 def tokenizza(testo: str) -> list[str]:
@@ -166,7 +172,7 @@ def profilo(percorso: Path | None = None, file_statistiche: Path | None = None) 
         "totale_parole": totale,
         "lunghezza_media": round(d["caratteri"] / totale, 2) if totale else 0.0,
         "varieta": round(distinte / totale, 3) if totale else 0.0,
-        "riempitivi": [{"parola": r, "n": d["parole"][r]} for r in sorted(RIEMPITIVI, key=lambda x: -d["parole"].get(x, 0)) if d["parole"].get(r)],
+        "riempitivi": [{"parola": r, "n": d["parole"][r]} for r in sorted(RIEMPITIVI_EN if lingua.corrente() == "en" else RIEMPITIVI, key=lambda x: -d["parole"].get(x, 0)) if d["parole"].get(r)],
         "correzioni": [{"prima": k.split(" ➜ ")[0], "dopo": k.split(" ➜ ")[1], "n": v["n"], "ultima": v["ultima"]} for k, v in corr],
         "wpm_oggi": ritmo.get("wpm_oggi", 0),
         "parole_oggi": ritmo.get("parole_oggi", 0),

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from pinflow import motore, vault
 from pinflow.chiamata_audio import CARTELLA as CARTELLA_AUDIO
+from pinflow.lingua import corrente, t
 
 __all__ = ["GIORNI_AUDIO", "NESSUN_ALTRO", "apri", "riprendi_rimasti", "salva_nota", "senza_eco", "testo_nota", "traccia",
            "trascrivi_e_salva", "unisci"]
@@ -75,13 +76,13 @@ def _orologio(secondi: float) -> str:
 
 
 def testo_nota(app: str, quando: float, secondi: float, righe: list[dict]) -> str:
-    t = time.localtime(quando)
-    testa = (f"---\ntipo: trascritto chiamata\napp: {app}\ndata: {time.strftime('%Y-%m-%d', t)}\n"
-             f"ora: \"{time.strftime('%H:%M', t)}\"\ndurata: \"{_orologio(secondi)}\"\n---\n\n"
-             f"# Chiamata {app} del {time.strftime('%d/%m/%Y, %H:%M', t)}\n\n")
+    ora = time.localtime(quando)
+    testa = (f"---\ntipo: trascritto chiamata\napp: {app}\ndata: {time.strftime('%Y-%m-%d', ora)}\n"
+             f"ora: \"{time.strftime('%H:%M', ora)}\"\ndurata: \"{_orologio(secondi)}\"\n---\n\n"
+             "# " + t(f"Chiamata {app} del {time.strftime('%d/%m/%Y, %H:%M' if corrente() == 'it' else '%Y-%m-%d, %H:%M', ora)}") + "\n\n")
     if secondi >= NESSUN_ALTRO_DA_S and righe and not any(r["chi"] == "Altri" for r in righe):
-        testa += NESSUN_ALTRO
-    return testa + "\n\n".join(f"**[{_orologio(r['i'])}] {r['chi']}:** {r['t']}" for r in righe) + "\n"
+        testa += "> " + t(NESSUN_ALTRO[2:].strip()) + "\n\n"
+    return testa + "\n\n".join(f"**[{_orologio(r['i'])}] {t(r['chi'])}:** {r['t']}" for r in righe) + "\n"
 
 
 def salva_nota(testo: str, app: str, quando: float, cartella: Path | None = None) -> Path:

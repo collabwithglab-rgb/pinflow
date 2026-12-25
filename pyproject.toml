@@ -24,7 +24,7 @@ pinflow = "pinflow.__main__:main"
 packages = ["pinflow"]
 
 [tool.setuptools.package-data]
-pinflow = ["*.html", "*.css", "*.js"]
+pinflow = ["*.html", "*.css", "*.js", "en.json"]
 
 [tool.ruff]
 line-length = 200

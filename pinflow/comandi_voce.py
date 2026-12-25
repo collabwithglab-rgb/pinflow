@@ -30,8 +30,9 @@ _PUNTI = ".,;:!?…"
 _CODA = " \t" + _PUNTI + "\"'«»“”‘’-–—"
 _TASTO = r"(?:il\s+tasto\s+|l['’]\s*)?[\"'«“]?(?:invio|enter)"
 _FORTE = rf"(?:e\s+(?:poi\s+)?)?(?:premi|premere|pigia|schiaccia|manda|mandare|dai|fai|dà)[\s,]+{_TASTO}"
+_FORTE_EN = r"(?:and\s+(?:then\s+)?)?(?:press|hit)[\s,]+(?:the\s+)?[\"'“]?(?:enter|return)(?:[\"'”]?\s+key)?"
 _DEBOLE = r"(?:e\s+)?(?:invia|invio|enter)"  # ambigue nel discorso: valgono solo dopo un confine di frase
-_RE_FORTE = re.compile(rf"(?:^|(?<=[\s{re.escape(_PUNTI)}]))(?P<c>{_FORTE})$", re.IGNORECASE)
+_RE_FORTE = re.compile(rf"(?:^|(?<=[\s{re.escape(_PUNTI)}]))(?P<c>{_FORTE}|{_FORTE_EN})$", re.IGNORECASE)
 _RE_DEBOLE = re.compile(rf"(?:^|(?<=[{re.escape(_PUNTI)}])\s*)(?P<c>{_DEBOLE})$", re.IGNORECASE)
 
 

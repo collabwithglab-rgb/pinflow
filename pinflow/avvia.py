@@ -12,7 +12,7 @@ RADICE = Path(__file__).resolve().parents[1]
 if str(RADICE) not in sys.path:
     sys.path.insert(0, str(RADICE))
 
-from pinflow import agente, chiamate, collegamenti, collegamento, domande_agenti, frasi, impostazioni, nuvola, parole_vista, riscrivi, sistema  # noqa: E402
+from pinflow import agente, chiamate, collegamenti, collegamento, domande_agenti, frasi, impostazioni, lingua, nuvola, parole_vista, riscrivi, sistema  # noqa: E402
 from pinflow.app import AppDettatura  # noqa: E402
 from pinflow.barra import Barra, attiva_dpi  # noqa: E402
 from pinflow.barra_agente import VistaAgente  # noqa: E402
@@ -99,6 +99,7 @@ def main() -> None:
             vassoio[0].aggiorna("registra" if stato in STATI_REGISTRA else "pronta" if app.impostazioni["acceso"] else "spenta")
 
     domande = domande_agenti.Domande()
+    lingua.imposta(impostazioni.carica()["lingua_app"])
     app = AppDettatura(su_stato=su_stato, fn_agente=domande.avvolgi(agente.chiedi), nuvola=nuvola.Nuvola(), fn_riscrivi=riscrivi.riscrivi)
     _pota_frasi(app)
     app.dal_pannello = True  # P segue l'interruttore del pannello
@@ -107,8 +108,15 @@ def main() -> None:
     app._riapplica_agente()
     pannello = Pannello(app)
     servizio = collegamento.Collegamento(app, domande)
-    pannello.su_impostazioni = servizio.regola
-    servizio.regola()
+
+    def su_impostazioni() -> None:
+        lingua.imposta(app.impostazioni["lingua_app"])
+        servizio.regola()
+        if vassoio:
+            vassoio[0].aggiorna(vassoio[0].stato)
+
+    pannello.su_impostazioni = su_impostazioni
+    su_impostazioni()
     vero = collegamenti.avvio_attivo()  # conta il collegamento: l'utente può averlo tolto dalle impostazioni di Windows
     if vero != app.impostazioni["avvio"]:
         app.aggiorna_impostazioni({"avvio": vero})

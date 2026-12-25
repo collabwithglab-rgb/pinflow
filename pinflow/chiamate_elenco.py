@@ -11,7 +11,7 @@ __all__ = ["apri", "elenco", "scheda"]
 
 MASSIMO = 20
 _CAMPO = re.compile(r'^(app|data|ora|durata): "?([^"\n]*)"?$', re.M)
-_RIGA = re.compile(r"^\*\*\[[\d:]+\] (Tu|Altri):\*\* (.*)$", re.M)
+_RIGA = re.compile(r"^\*\*\[[\d:]+\] (Tu|Altri|You|Others):\*\* (.*)$", re.M)
 
 
 def scheda(nota: Path) -> dict | None:
@@ -26,7 +26,7 @@ def scheda(nota: Path) -> dict | None:
     campi = dict(_CAMPO.findall(testa))
     parole = {"Tu": 0, "Altri": 0}
     for chi, frase in _RIGA.findall(testo):
-        parole[chi] += len(frase.split())
+        parole["Tu" if chi in ("Tu", "You") else "Altri"] += len(frase.split())
     return {"nome": nota.name, "app": campi.get("app", ""), "data": campi.get("data", ""), "ora": campi.get("ora", ""),
             "durata": campi.get("durata", ""), "tu": parole["Tu"], "altri": parole["Altri"]}
 

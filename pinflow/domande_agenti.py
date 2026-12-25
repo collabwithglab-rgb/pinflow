@@ -5,6 +5,8 @@ import threading
 import time
 from collections.abc import Callable
 
+from pinflow.lingua import t
+
 __all__ = ["ATTESA_MAX_S", "Domande", "in_attesa"]
 
 ATTESA_MAX_S = 600
@@ -46,7 +48,7 @@ class Domande:
             if cervello != "m":
                 return fn_agente(testo, cervello, su_evento, **altro)
             if self._chiudi({"ok": True, "testo": testo}):
-                return {"ok": True, "testo": "Risposta mandata.", "piede": {}}
+                return {"ok": True, "testo": t("Risposta mandata."), "piede": {}}
             return {"ok": False, "errore": "Non aspettava più"}
         return chiedi
 

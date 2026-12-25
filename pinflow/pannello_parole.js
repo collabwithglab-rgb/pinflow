@@ -2,7 +2,7 @@
 // Tutto ciò che arriva dal modello entra con textContent (mai innerHTML).
 const PP={dati:null,timer:0,tutte:false};
 const ce=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const pc=n=>String(n).replace('.',',');
+const pc=n=>EN?String(n):String(n).replace('.',',');
 const SVGNS='http://www.w3.org/2000/svg',GG=['lun','mar','mer','gio','ven','sab','dom'],FASI={frasi:['Leggo le frasi della settimana',10],vault:['Leggo il vault',20],modello:['Il modello scrive il ritratto',30],salvo:['Salvo',95]};
 const ERR={poche_frasi:'Servono almeno 15 frasi della settimana: detta ancora un po\'.',modello:'Il modello locale non ha risposto: riprova tra poco.',risposta:'Il modello locale ha risposto male: riprova.',modello_spento:'Accendi il motore locale: il ritratto si fa solo sul PC.',in_corso:'Sta già lavorando.'};
 function ppScheletro(){const p=$('pp');p.innerHTML=`

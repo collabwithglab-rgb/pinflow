@@ -9,6 +9,8 @@
 - **Gli agenti chiedono a te.** Con MCP un agente mostra una domanda nella barra e aspetta: rispondi parlando. Può anche farti trascrivere un file audio sul PC.
 - **Le tue note, se vuoi.** Indica un vault di Obsidian o una cartella di note Markdown: il motore locale ci cerca dentro per risponderti.
 
+L'app parla italiano e inglese: segue Windows, oppure scegli in **Impostazioni > App**. La dettatura funziona anche in spagnolo, francese, tedesco e portoghese.
+
 ## Installazione (Windows 10/11, Python 3.11 o più recente)
 
 ```powershell

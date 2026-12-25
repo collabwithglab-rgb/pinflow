@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pinflow.barra_disegno import BIANCO, NERO_PILLOLA, _argb, _pillola, _Rett, _riempi, _scrivi, gdip, misura_testo
 from pinflow.barra_logica import ALTEZZA_CHIAMATA, LARGO_SI, MARGINE_SI, TEL_X
+from pinflow.lingua import t
 
 __all__ = ["disegna_apri", "disegna_domanda", "disegna_icona_app", "disegna_x", "icona_programma", "logo_pacchetto"]
 
@@ -113,12 +114,12 @@ def disegna_domanda(g, gr, sx: float, w: float, alfa: float) -> None:
     x_si = sx + w - LARGO_SI - MARGINE_SI
     _pillola(g, x_si, -15.0, LARGO_SI, 30.0)
     _riempi(g, gr, _argb(BIANCO, alfa))
-    _scrivi(g, gr, "Sì", x_si + (LARGO_SI - misura_testo("Sì")) / 2.0, _argb(NERO_PILLOLA, alfa))
+    _scrivi(g, gr, t("Sì"), x_si + (LARGO_SI - misura_testo(t("Sì"))) / 2.0, _argb(NERO_PILLOLA, alfa))
 
 
 def disegna_apri(g, gr, sx: float, w: float, alfa: float) -> None:
     _simbolo(g, gr, SPUNTA, sx + 46.0, alfa)
-    _scrivi(g, gr, "Apri", sx + w - 16.0 - misura_testo("Apri"), _argb(BIANCO, 0.65 * alfa))
+    _scrivi(g, gr, t("Apri"), sx + w - 16.0 - misura_testo(t("Apri")), _argb(BIANCO, 0.65 * alfa))
 
 
 def disegna_x(g, gr, sx: float, alfa: float) -> None:

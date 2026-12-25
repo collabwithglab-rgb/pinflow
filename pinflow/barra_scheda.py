@@ -9,6 +9,7 @@ from collections.abc import Callable
 from pinflow.barra_comandi import LARGO_SLASH, Comandi
 from pinflow.barra_conferma import Conferme
 from pinflow.barra_token import StatoToken, costruisci
+from pinflow.lingua import t
 from pinflow.scheda_impagina import impagina, limita
 
 __all__ = ["LARGO", "LARGO_RISPONDI", "MAX_RIGHE", "Scheda", "a_capo", "colore_anello", "taglia", "voci_piede"]
@@ -76,17 +77,17 @@ def voci_piede(piede: dict | None) -> list[dict]:
     conv = piede.get("conv")
     if conv is not None:
         tok = piede.get("token")
-        seg = [(_mil(tok), True), (" token", False)] if tok else [("conversazione", False), (f" {int(conv)}%", True)]
+        seg = [(_mil(tok), True), (t(" token"), False)] if tok else [(t("conversazione"), False), (f" {int(conv)}%", True)]
         voci.append({"anello": float(conv), "seg": seg})
         if conv >= 70:
-            voci.append({"anello": None, "seg": [("conviene /nuovo", False)], "avviso": True})
+            voci.append({"anello": None, "seg": [(t("conviene /nuovo"), False)], "avviso": True})
     elif piede.get("token"):
-        voci.append({"anello": None, "seg": [(_mil(piede["token"]), True), (" token", False)]})
+        voci.append({"anello": None, "seg": [(_mil(piede["token"]), True), (t(" token"), False)]})
     for nome, valore in piede.get("limiti") or []:
         voci.append({"anello": float(valore), "seg": [(str(nome), False), (f" {int(valore)}%", True)]})
-    esterno = str(piede.get("modello") or "")
+    esterno = t(str(piede.get("modello") or ""))
     if piede.get("oggi") is not None:
-        voci.append({"anello": None, "seg": [(f"{esterno} ·" if esterno else "", False), (f" {piede['oggi']}", True), (" oggi", False)]})
+        voci.append({"anello": None, "seg": [(f"{esterno} ·" if esterno else "", False), (f" {piede['oggi']}", True), (t(" oggi"), False)]})
     if piede.get("toks") is not None:
         voci.append({"anello": None, "seg": [(f"{esterno} ·" if esterno else "", False), (f" {round(piede['toks'])}", True),
                                              (" tok/s", False)]})

@@ -2,7 +2,7 @@
 il prompt per il modello locale. I numeri li calcola il codice; il modello li usa e non li inventa. Tutto resta sul PC."""
 from collections import Counter
 
-from pinflow import vault
+from pinflow import lingua, vault
 
 __all__ = ["TRATTI", "conti", "messaggi", "note_vault", "scegli_frasi"]
 
@@ -66,6 +66,14 @@ SISTEMA = (
 )
 
 
+def sistema() -> str:
+    """Il prompt chiede il ritratto nella lingua dell'app; le chiavi del JSON restano italiane."""
+    if lingua.corrente() == "it":
+        return SISTEMA
+    return SISTEMA.replace("in italiano, dandogli del tu", "in inglese, rivolgendoti direttamente alla persona") + (
+        " Titolo, sintesi, osservazioni, consigli e nomi dei temi vanno scritti in inglese; le chiavi del JSON restano come sono.")
+
+
 def messaggi(frasi: list[dict], numeri: dict, note: list[tuple[str, str]], precedente: dict | None) -> list[dict]:
     righe = [f"{f['giorno'][5:]} {f['ora']}{' agente' if f['tipo'] == 'agente' else ''}: {f['testo']}" for f in frasi]
     parti = ["NUMERI: " + str(numeri)]
@@ -74,4 +82,4 @@ def messaggi(frasi: list[dict], numeri: dict, note: list[tuple[str, str]], prece
             {k: precedente.get(k) for k in ("data", "titolo", "tratti", "temi")}))
     parti += [f"NOTA «{n}»:\n{t}" for n, t in note]
     parti.append("FRASI:\n" + "\n".join(righe))
-    return [{"role": "system", "content": SISTEMA}, {"role": "user", "content": "\n\n".join(parti)}]
+    return [{"role": "system", "content": sistema()}, {"role": "user", "content": "\n\n".join(parti)}]

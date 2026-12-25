@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from pinflow import impostazioni, motore
+from pinflow.lingua import t
 
 __all__ = ["FILE", "Collegamento", "trascrivi_file"]
 
@@ -99,7 +100,7 @@ class Collegamento:
             attesa = float(d.get("attesa_s") or 180)
         except (TypeError, ValueError):
             attesa = 180.0
-        return self.domande.chiedi(testo, " ".join(str(d.get("chi") or "Un agente").split())[:30], attesa)
+        return self.domande.chiedi(testo, " ".join(str(d.get("chi") or t("Un agente")).split())[:30], attesa)
 
     def trascrivi(self, d: dict) -> dict:
         imp = self.app.impostazioni

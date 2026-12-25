@@ -18,6 +18,23 @@ FINALI = ("no", "vero", "giusto", "o no", "oppure no")
 _FRASE = re.compile(r"[^.!?…]+[.!?…]*")
 
 
+INIZI_EN = ("who", "what", "why", "when", "where", "how", "which", "whose", "can you", "can i", "can we", "could", "would you", "will you", "do you", "do i",
+            "do we", "does", "did", "is", "are", "was", "were", "am i", "has", "have you", "have i", "should", "shall", "any idea", "what's",
+            "who's", "where's", "how's", "when's", "isn't", "aren't", "don't you", "won't", "may i")
+NON_DOMANDA_EN = ("what a", "what an", "how nice", "how cool", "how funny", "is what it is")
+FINALI_EN = ("right", "correct", "isn't it", "aren't you", "don't you", "ok", "okay")
+
+
+def _domanda_en(frase: str) -> bool:
+    f = frase.strip().lower().replace("’", "'")
+    inizio = " ".join(re.sub(r"[^\w' ]+", " ", f).split())
+    if any(inizio == p or inizio.startswith(p + " ") for p in NON_DOMANDA_EN):
+        return False
+    if any(inizio == p or inizio.startswith(p + " ") for p in INIZI_EN):
+        return not ("," in f and inizio.split()[0] in ("when", "where", "how", "what", "which"))
+    return "," in f and any(inizio.endswith(" " + fine) for fine in FINALI_EN)
+
+
 def _domanda(frase: str) -> bool:
     f = frase.strip().lower().replace("’", "'")
     parole = re.sub(r"[^\w' ]+", " ", f).split()
@@ -31,14 +48,17 @@ def _domanda(frase: str) -> bool:
     return any(inizio.endswith(" " + fine) for fine in FINALI) and "," in f
 
 
-def metti_punti(testo: str) -> str:
+def metti_punti(testo: str, lingua: str = "it") -> str:
     """Testo con «?» al posto del punto finale delle frasi che sono domande. Il resto non cambia."""
+    if lingua not in ("it", "en"):  # per le altre lingue resta quello che mette Whisper
+        return testo
+    chiede = _domanda_en if lingua == "en" else _domanda
     pezzi = []
     for frase in _FRASE.findall(testo or ""):
         corpo = frase.rstrip()
         spazio = frase[len(corpo):]
         nudo = corpo.rstrip(".")
-        if corpo.endswith(("?", "!", "…")) or corpo.endswith("..") or not _domanda(nudo):
+        if corpo.endswith(("?", "!", "…")) or corpo.endswith("..") or not chiede(nudo):
             pezzi.append(frase)
         else:
             pezzi.append(nudo + "?" + spazio)

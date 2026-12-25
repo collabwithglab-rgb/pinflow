@@ -3,6 +3,7 @@ import logging
 from collections.abc import Callable
 
 from pinflow.barra_disegno import icona_vassoio
+from pinflow.lingua import t
 
 __all__ = ["CLASSE", "Vassoio", "chiedi_pannello", "voci_menu"]
 
@@ -28,8 +29,8 @@ def chiedi_pannello() -> bool:
 
 
 def voci_menu(acceso: bool) -> list[tuple[int, str]]:
-    return [(ID_PANNELLO, "Apri la dashboard"), (ID_INTERRUTTORE, "Spegni la dettatura" if acceso else "Accendi la dettatura"),
-            (ID_ESCI, "Esci")]
+    return [(ID_PANNELLO, t("Apri la dashboard")), (ID_INTERRUTTORE, t("Spegni la dettatura" if acceso else "Accendi la dettatura")),
+            (ID_ESCI, t("Esci"))]
 
 
 class Vassoio:
@@ -58,7 +59,7 @@ class Vassoio:
             self._icone[self.stato] = icona_vassoio(self.stato)
         icona = self._icone[self.stato]
         flag = win32gui.NIF_ICON | win32gui.NIF_MESSAGE | win32gui.NIF_TIP
-        return (self.hwnd, 1, flag, WM_ICONA, icona, SUGGERIMENTI.get(self.stato, "PinFlow"))
+        return (self.hwnd, 1, flag, WM_ICONA, icona, t(SUGGERIMENTI.get(self.stato, "PinFlow")))
 
     def _proc(self, hwnd, msg, wp, lp):
         import win32gui
