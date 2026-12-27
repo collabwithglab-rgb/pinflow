@@ -2,7 +2,7 @@
 
 Un thread vive solo tra la P e la fine della registrazione. Si appoggia ai pezzi (pezzi.py): le parole dei pezzi già
 trascritti le ha gratis e ritrascrive solo l'audio dopo (pezzi ancora in volo + coda, ≤ FINESTRA_S), così non aspetta mai
-un pezzo appena tagliato. 17/11 (misure in `prove/registro/2026-11-16-dettatura-agente.md`): non più un timer fisso ma
+un pezzo appena tagliato. Non è più un timer fisso ma
 un giro ogni 50 ms che parte appena c'è voce nuova e una pausa (fine frase, parole intere), al più tardi dopo PASSO_S;
 mai il silenzio. Sotto sforzo l'audio va a Groq: passo minimo, gettoni e tetto al minuto contando anche i pezzi.
 Mai testi nei log, zero costo a riposo.

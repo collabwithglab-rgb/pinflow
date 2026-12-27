@@ -43,6 +43,8 @@ def _avvia_worker(python: Path) -> subprocess.Popen:
 
 
 class MotoreKokoro(Motore):
+    sul_pc = True
+
     def __init__(self, runner: Callable[[Path], object] = _avvia_worker, python: Path = PYTHON_VOCI) -> None:
         self._runner, self._python = runner, python
         self._lock, self._proc, self._parlando = threading.Lock(), None, False

@@ -182,13 +182,13 @@ class VoceSpia:
     def __init__(self):
         self.lette, self.fermate = [], 0
 
-    def parla(self, t):
+    def parla(self, t, riservata=False):
         self.lette.append(t)
 
     def ferma(self):
         self.fermate += 1
 
-    def prepara(self):
+    def prepara(self, riservata=False):
         self.preparate = getattr(self, "preparate", 0) + 1
 
     def lascia(self):

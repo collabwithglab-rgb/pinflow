@@ -4,6 +4,7 @@ import time
 
 from pinflow import (
     comandi_voce,
+    estensione,
     frasi,
     impara,
     impostazioni,
@@ -17,6 +18,7 @@ from pinflow import (
     snippet,
     statistiche,
     stile_app,
+    uscite,
 )
 
 __all__ = ["ATTESA_MAX_S", "LavoroMixin", "MESSAGGI_CPU", "senza_silenzi", "tieni_secondi"]
@@ -83,17 +85,17 @@ class LavoroMixin:
         in_coda_s = time.monotonic() - t_coda if isinstance(t_coda, (int, float)) else 0.0
         self._stato_attesa()
         t0 = time.monotonic()
-        privato = lavoro.get("agente") == "g"  # motore locale: niente esce dal PC
+        privato = estensione.riservato(lavoro.get("agente"))  # motore locale: niente esce dal PC
         nuvola = getattr(self, "_nuvola", None)
-        # audio a Groq sotto sforzo; ammesso anche col 💻 Privato (scelta dell'utente meglio che rallentare il PC).
-        # anche subito se il Whisper locale partirebbe sul processore o da freddo (6,4 s e 2,8 s misurati)
+        # audio a Groq sotto sforzo; per le domande riservate solo se la persona l'ha scelto (uscite.py).
+        # Anche subito se il Whisper locale partirebbe sul processore o da freddo (6,4 s e 2,8 s misurati)
         lento = bool(self._motivo_cpu) or not self._motore_caldo
         pezzi = lavoro.get("pezzi")
         grezzo = pezzi.chiudi() if pezzi is not None else None  # a pezzi: resta solo la coda; None = tutto come prima
         if grezzo is not None:
             log.info("dettatura: %s pezzi già pronti al rilascio", pezzi.n_pezzi)
         elif nuvola:
-            grezzo = nuvola.audio(senza_silenzi(lavoro["wav"], imp), str(imp.get("lingua") or "it"), imp, False, lento)
+            grezzo = nuvola.audio(senza_silenzi(lavoro["wav"], imp), str(imp.get("lingua") or "it"), imp, not uscite.audio(imp, privato), lento)
         if grezzo is None:
             grezzo = self._fn_trascrivi(senza_silenzi(lavoro["wav"], imp), str(imp.get("lingua") or "it"),
                                         impostazioni.parole_calde(imp), tieni_secondi(imp))
@@ -213,7 +215,7 @@ class LavoroMixin:
         imp, nuvola = dict(self.impostazioni), getattr(self, "_nuvola", None)
         lingua = str(imp.get("lingua") or "it")
         wav = senza_silenzi(wav, imp)
-        testo = nuvola.audio(wav, lingua, imp, False, bool(self._motivo_cpu)) if nuvola else None
+        testo = nuvola.audio(wav, lingua, imp, not uscite.pezzi(imp, self.agente_attivo()), bool(self._motivo_cpu)) if nuvola else None
         if testo is None:
             testo = self._fn_trascrivi(wav, lingua, impostazioni.parole_calde(imp), tieni_secondi(imp))
         return testo

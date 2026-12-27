@@ -11,7 +11,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from pinflow import impostazioni, motore
+from pinflow import impostazioni, motore, uscite
 from pinflow.lingua import t
 
 __all__ = ["FILE", "Collegamento", "trascrivi_file"]
@@ -60,7 +60,7 @@ class Collegamento:
 
     def regola(self) -> None:
         """Acceso o spento come dicono le impostazioni; si può chiamare quante volte si vuole."""
-        acceso = bool((self.app.impostazioni.get("agente") or {}).get("mcp"))
+        acceso = bool((self.app.impostazioni.get("agente") or {}).get("mcp")) and not uscite.solo_pc(self.app.impostazioni)  # quel che dici tornerebbe a un agente online
         with self._lock:
             if acceso and self.srv is None:
                 self._accendi()

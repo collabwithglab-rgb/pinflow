@@ -11,7 +11,7 @@ alla P l'agente si prepara subito (`fn_prepara_agente`); la maniglia viaggia con
 import logging
 from collections.abc import Callable
 
-from pinflow import cattura_selezione, domande, frasi, impostazioni, parole_vista, sforzo
+from pinflow import cattura_selezione, domande, estensione, frasi, impostazioni, parole_vista, sforzo
 from pinflow.corsia import Corsia
 from pinflow.fumetto import Fumetto
 from pinflow.lingua import t
@@ -287,7 +287,7 @@ class AgenteMixin:
         invio, testo = cattura_selezione.componi_domanda(testo, sel)  # `testo` = quel che si vede nella scheda
         self._notifica_agente({"fase": "pensa", "cervello": cervello, "domanda": testo})
         if self.impostazioni.get("voce_risposta"):
-            self.voce.prepara()  # player e connessione pronti mentre l'agente pensa: la voce parte ~0,3 s dopo il testo
+            self.voce.prepara(estensione.riservato(cervello))  # player e connessione pronti mentre l'agente pensa: la voce parte ~0,3 s dopo il testo
         if self.impostazioni.get("statistiche_parole", True):  # anche le domande all'agente servono al ritratto
             frasi.registra(testo, "a", parole_vista.base(self) / "frasi")
         try:
@@ -318,7 +318,7 @@ class AgenteMixin:
         if not self._in_lavoro:  # una dettatura che il lavoratore sta scrivendo adesso tiene la sua barra
             self._stato_lavoro("off")
         if self.impostazioni.get("voce_risposta") and self._sessione is None:  # mai mentre registri
-            self.voce.parla(self._risposta)
+            self.voce.parla(self._risposta, estensione.riservato(cervello))
             if self._sessione is not None:  # partita una dettatura mentre la voce si avviava
                 self.voce.ferma()
         else:

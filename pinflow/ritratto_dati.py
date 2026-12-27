@@ -2,7 +2,7 @@
 il prompt per il modello locale. I numeri li calcola il codice; il modello li usa e non li inventa. Tutto resta sul PC."""
 from collections import Counter
 
-from pinflow import lingua, vault
+from pinflow import estensione, lingua, vault
 
 __all__ = ["TRATTI", "conti", "messaggi", "note_vault", "scegli_frasi"]
 
@@ -48,6 +48,8 @@ def conti(frasi: list[dict], profilo: dict) -> dict:
 
 def note_vault() -> list[tuple[str, str]]:
     """(nome, testo) di poche note su obiettivi e diario, se il vault c'è. Mancano? Si va avanti senza."""
+    if tue := estensione.attiva().note_ritratto:
+        return [(n, testo[:MAX_NOTA]) for n, testo in tue()]
     viste = {t["nota"]: t for parola in ("obiettivi", "goals", "diario") for t in vault.cerca(parola, 2)}
     return [(n, r["testo"][:MAX_NOTA]) for n in list(viste)[:4] if (r := vault.leggi(n))["ok"]]
 

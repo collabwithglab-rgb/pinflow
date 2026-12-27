@@ -98,7 +98,7 @@ select{appearance:none;padding-right:22px;cursor:pointer;background-image:url("d
 .err{color:#d70015;font-size:12px;margin-top:4px}
 .sec{font-size:11.5px;color:var(--mu);margin:14px 0 6px 2px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
-#ag_box{transition:opacity .25s var(--e)}#ag_box.spento{opacity:.45}.sw:disabled{opacity:.5;cursor:default}
+#ag_box,#us_box{transition:opacity .25s var(--e)}#ag_box.spento,#us_box.spento{opacity:.45}.sw:disabled{opacity:.5;cursor:default}
 /* V6 scheda «Parole» */
 .hero{display:grid;grid-template-columns:1fr 190px;gap:8px 16px}@media (max-width:560px){.hero{grid-template-columns:1fr}}
 .tit{font:400 26px/1.15 var(--serif);margin:2px 0 4px}

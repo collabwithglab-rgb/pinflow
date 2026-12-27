@@ -105,7 +105,7 @@ def _salva(r: dict, cartella: Path) -> None:
         vecchio.unlink(missing_ok=True)
     if d := _cartella_note():
         d.mkdir(parents=True, exist_ok=True)
-        (d / t(f"Ritratto {r['data']}") + ".md").write_text(_nota_vault(r), encoding="utf-8", newline="\n")
+        (d / (t(f"Ritratto {r['data']}") + ".md")).write_text(_nota_vault(r), encoding="utf-8", newline="\n")
 
 
 def _lavora(cartella: Path, opener) -> None:
@@ -173,7 +173,7 @@ def forse_automatico(cartella: Path, opener=None) -> bool:
 def apri(cartella: Path, fn_apri=None) -> bool:
     """Apre la nota dell'ultimo ritratto (solo quella: il percorso non arriva dalla pagina)."""
     r = (ultimi(cartella, 1) or [None])[0]
-    nota = _cartella_note() / t(f"Ritratto {r['data']}") + ".md" if r else None
+    nota = _cartella_note() / (t(f"Ritratto {r['data']}") + ".md") if r else None
     if nota is None or not nota.is_file():
         return False
     if fn_apri is None:

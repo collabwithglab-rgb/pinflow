@@ -48,10 +48,11 @@ Niente, finché non lo decidi tu. Ogni voce qui sotto è spenta, o aspetta un tu
 | Quando | Che cosa esce |
 |---|---|
 | Premi Cerca o Scarica | le parole cercate, verso Hugging Face |
-| Metti una chiave Groq e lo accendi | l'audio, o il testo da correggere o riscrivere, verso Groq |
+| Metti una chiave Groq e accendi quello che la usa | l'audio quando il PC è occupato, o il testo da correggere o riscrivere, verso Groq |
 | Chiedi a Claude Code, o a Pi con un modello online | la domanda, verso quel servizio |
 | Accendi il vault anche per Pi e Claude Code | le note che leggono, verso quel servizio |
 
+- In **Impostazioni > Cosa può uscire dal PC** ci sono tutte le scelte. **Tutto sul PC** spegne insieme ogni servizio online; altrimenti scegli uno per uno: audio, testi, domande riservate. Cercare e scaricare modelli usa comunque internet, solo quando premi il pulsante.
 - **Il microfono si apre solo quando premi il tasto**, mai perché lo chiede un agente. Se accendi la registrazione delle chiamate, te lo chiede ogni volta.
 - La porta per gli agenti ascolta solo su `127.0.0.1`, con un segreto nuovo a ogni avvio, e a interruttore spento non esiste.
 - Note e cartelle che nel nome parlano di password o segreti non si leggono mai. Una password dentro un'altra nota non viene riconosciuta: tienila altrove.
@@ -63,5 +64,9 @@ Niente, finché non lo decidi tu. Ogni voce qui sotto è spenta, o aspetta un tu
 - Le velocità stimate vengono da misure pubblicate di faster-whisper e possono sbagliare anche del doppio: premi **Prova** per misurare la tua.
 - Le schede AMD e Intel non vengono usate: il motore (CTranslate2) accelera solo su NVIDIA. Lì lavora il processore.
 - Windows non lascia scrivere nelle finestre aperte come amministratore: il testo ti aspetta negli appunti, premi `Ctrl+V`.
+
+## Fallo tuo
+
+Puoi collegare un motore, degli agenti o delle voci tue da una cartella privata, senza copiare il progetto, e altri programmi possono sapere quando stai dettando: vedi [Integrating PinFlow](docs/INTEGRATIONS.md) (in inglese).
 
 Licenza MIT.

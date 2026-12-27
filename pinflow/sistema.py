@@ -11,7 +11,7 @@ from pathlib import Path
 
 from pinflow.impostazioni import CARTELLA_DATI
 
-__all__ = ["EVERYTHING", "NOME_MUTEX", "SUONI", "acquisisci_mutex", "cerca", "suona"]
+__all__ = ["EVERYTHING", "NOME_MUTEX", "SUONI", "acquisisci_mutex", "avvisa", "cerca", "suona"]
 
 log = logging.getLogger("pinflow")
 NOME_MUTEX = "Local\\PinFlow"
@@ -42,6 +42,11 @@ def acquisisci_mutex(nome: str = NOME_MUTEX, kernel32=None) -> tuple[bool, int]:
         lib.CloseHandle(h)
         return False, 0
     return True, int(h)
+
+
+def avvisa(testo: str) -> None:
+    """Una finestra di Windows: serve quando l'app non può partire e la barra non c'è ancora."""
+    ctypes.windll.user32.MessageBoxW(None, testo, "PinFlow", 0x30)
 
 
 def _wav_tono(frequenze: tuple[int, ...], durata_s: float = 0.07, volume: float = 0.10, frequenza_c: int = 22050) -> bytes:

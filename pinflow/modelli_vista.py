@@ -114,7 +114,7 @@ class ModelliVista:
 
     def prova(self, dati: dict) -> dict:
         """Registra 5 secondi e misura l'attesa vera; da lì in poi il consiglio usa quel numero."""
-        if not motore.modello_pronto():
+        if motore.esterno() is not None or not motore.modello_pronto():
             return {"ok": False, "motivo": "manca"}
         with self._lock:
             if self.provando or self.app._sessione is not None:

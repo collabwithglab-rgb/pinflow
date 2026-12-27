@@ -7,6 +7,7 @@ Il disegno sta in `barra_passi_disegno.py`; le misure sono quelle del testo dell
 """
 from collections.abc import Callable
 
+from pinflow.barra_agente import NOMI
 from pinflow.barra_scheda import a_capo, taglia
 from pinflow.lingua import t
 
@@ -17,7 +18,6 @@ RIGA_Q, RIGA_P, RIGA_F, MARCA = 17.0, 22.0, 16.0, 22.0
 MAX_PASSI, VISIBILI = 20, 6
 # Tela per «Penso» con il riquadro: il riquadro più alto (2 righe di domanda, 6 passi + «+N prima») sta in ~245 px
 ALTEZZA_TELA_PASSI, CY_TELA_PASSI_BASSO, CY_TELA_PASSI_ALTO = 360, 295, 45
-NOMI = {"g": "Locale", "p": "Pi", "c": "Claude", "m": "Domanda"}
 Misura = Callable[[str], float]
 
 

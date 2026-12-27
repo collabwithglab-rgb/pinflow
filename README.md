@@ -61,10 +61,11 @@ Nothing, until you decide otherwise. Every item below is off, or waits for your 
 | When | What goes out |
 |---|---|
 | You press Search or Download | the words you search, to Hugging Face |
-| You add a Groq key and turn it on | audio, or the text to fix or rewrite, to Groq |
+| You add a Groq key and turn on what uses it | audio when the PC is busy, or the text to fix or rewrite, to Groq |
 | You ask Claude Code, or Pi with an online model | your question, to that service |
 | You turn on the vault for Pi and Claude Code | the notes they read, to that service |
 
+- **Settings > What can leave this PC** holds every choice. **Everything on this PC** switches all online services off at once; otherwise you pick them one by one: audio, text, private questions. Searching and downloading models still needs the internet, only when you press the button.
 - **The microphone only opens when you press the key**, never because an agent asked. If you turn on call recording, it always asks you first.
 - The local door for agents listens on `127.0.0.1` only, with a new secret at every start, and does not exist while the switch is off.
 - Notes and folders whose name mentions passwords or secrets are never read. Passwords inside other notes are not recognised: keep them elsewhere.
@@ -77,8 +78,12 @@ Nothing, until you decide otherwise. Every item below is off, or waits for your 
 - AMD and Intel graphics cards are not used: the engine (CTranslate2) speeds up on NVIDIA only. There it runs on the processor.
 - Windows does not let a normal program type into windows opened as administrator: the text waits in the clipboard, press `Ctrl+V`.
 
+## Make it yours
+
+You can plug in your own engine, agents or voices from a private folder, without forking, and other programs can know when you are dictating: see [Integrating PinFlow](docs/INTEGRATIONS.md).
+
 ## Development
 
-`pip install -e .[dev]`, then `pytest` and `ruff check .`. Tests never touch the network, the microphone or a real model.
+`pip install -e .[dev]`, then `pytest` and `ruff check .`. Tests never touch the network, the microphone or a real model, and one of them fails if a file holds a key, a home network address or a personal path: run it before you commit, because on GitHub it only runs after the push.
 
 MIT license.

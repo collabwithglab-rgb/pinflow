@@ -10,7 +10,7 @@ from collections.abc import Callable
 
 from pinflow.lingua import t
 
-__all__ = ["BLOCCATO", "CHIP_ALTO", "CHIP_RISCRIVI", "CHIP_X", "GLIFI", "NOMI", "Chip", "VistaAgente", "configura_agente", "larghezza_chip"]
+__all__ = ["BLOCCATO", "CHIP_ALTO", "CHIP_RISCRIVI", "CHIP_X", "GLIFI", "NOMI", "Chip", "VistaAgente", "configura_agente", "larghezza_chip", "rinomina"]
 
 NOMI = {"g": "Locale", "p": "Pi", "c": "Claude", "m": "Domanda"}
 GLIFI = {"g": "\uE7F8", "p": "\uE943", "c": "\uE99A", "m": "\uE9CE"}  # Segoe MDL2 Assets: DeviceLaptopNoPic, Code, Robot, Unknown
@@ -23,6 +23,12 @@ _REGISTRA = ("ascolto", "bloccato")
 _ATTESE = ("attesa", "freddo", "gpu")
 _TENUTI = _REGISTRA + _ATTESE + ("muto",)  # stati in cui la domanda per l'agente è ancora in viaggio
 _IN_REGISTRAZIONE = _REGISTRA + ("muto",)
+
+
+def rinomina(cervelli: dict) -> None:
+    """I cervelli di un'aggiunta personale (estensione.py) si vedono col loro nome e la loro icona."""
+    for k, c in cervelli.items():
+        NOMI[k], GLIFI[k] = c.nome, c.glifo
 
 
 def larghezza_chip(cervello: str, misura: Callable[[str], float]) -> float:

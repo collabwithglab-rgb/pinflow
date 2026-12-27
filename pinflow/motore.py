@@ -6,10 +6,10 @@ import logging
 import threading
 from pathlib import Path
 
-from pinflow import cerca, impostazioni, modelli
+from pinflow import cerca, estensione, impostazioni, modelli
 from pinflow.whisper_locale import Motore
 
-__all__ = ["MODELLI", "WHISPER", "memoria_gb", "modello_pronto", "pezzo", "prepara", "scalda", "stato", "trascrivi"]
+__all__ = ["MODELLI", "WHISPER", "esterno", "memoria_gb", "modello_pronto", "pezzo", "prepara", "scalda", "stato", "trascrivi"]
 
 log = logging.getLogger("pinflow")
 MODELLI = impostazioni.CARTELLA_DATI / "modelli"
@@ -26,12 +26,19 @@ def _scelto() -> tuple[Path, str] | None:
     return (cerca.cartella_di(repo, MODELLI), imp["dispositivo"]) if repo and cerca.scaricato(repo, MODELLI) else None
 
 
+def esterno() -> object | None:
+    """Il motore di un'aggiunta personale, se c'è: allora il modello di PinFlow non serve (estensione.py)."""
+    return estensione.attiva().motore
+
+
 def modello_pronto() -> bool:
-    return _scelto() is not None
+    return esterno() is not None or _scelto() is not None
 
 
 def memoria_gb() -> float:
     """Stima della memoria video del modello in uso, per l'anello della Panoramica."""
+    if m := esterno():
+        return float(getattr(m, "memoria_gb", lambda: 2.2)())
     repo = impostazioni.carica()["modello"]
     mb = next((m["mb"] for m in modelli.CATALOGO if m["repo"] == repo), 1600)
     return (mb * 0.65 + 700 if "int8" in WHISPER.dove else mb * 1.1 + 900) / 1024
@@ -62,11 +69,15 @@ def _sul_processore() -> str:
 
 
 def stato(inizio: bool = False) -> dict:
+    if m := esterno():
+        return m.stato(inizio=inizio)
     manca = not modello_pronto()
     return {"caldo": WHISPER.caldo, "dove": WHISPER.dove, "cpu": _sul_processore() if WHISPER.caldo else "", "fonte": "locale", "manca": manca}
 
 
 def scalda(tieni_s: int = 600) -> dict:
+    if m := esterno():
+        return m.scalda(tieni_s)
     scelto = _scelto()
     if scelto is None:
         return {"caldo": False, "dove": "", "fonte": "manca"}
@@ -81,12 +92,16 @@ def scalda(tieni_s: int = 600) -> dict:
 
 def prepara(tieni_s: int = 600) -> str:
     """All'avvio: «fatto» o «errore». Senza modello non c'è niente da aspettare."""
+    if m := esterno():
+        return m.prepara(tieni_s)
     return "fatto" if scalda(tieni_s)["caldo"] else "errore"
 
 
 def trascrivi(wav: bytes, lingua: str = "it", parole: list[str] | None = None, tieni_s: int = 600) -> str | None:
     if not wav:
         return ""
+    if m := esterno():
+        return m.trascrivi(wav, lingua, parole or (), tieni_s)
     scelto = _scelto()
     if scelto is None:
         log.info("whisper: nessun modello scelto")
@@ -101,6 +116,8 @@ def trascrivi(wav: bytes, lingua: str = "it", parole: list[str] | None = None, t
 
 
 def pezzo(wav: Path, da_s: float, lingua: str = "it", parole: list[str] | None = None) -> dict | None:
+    if m := esterno():
+        return m.pezzo(Path(wav), da_s, lingua, parole or ())
     scelto = _scelto()
     if scelto is None:
         return None

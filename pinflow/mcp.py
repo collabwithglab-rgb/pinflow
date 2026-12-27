@@ -8,7 +8,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 
-from pinflow import collegamento, impostazioni, vault
+from pinflow import __version__, collegamento, impostazioni, uscite, vault
 
 __all__ = ["STRUMENTI", "main", "rispondi"]
 
@@ -53,7 +53,8 @@ def _app(rotta: str, dati: dict, attesa: float) -> dict:
 def _chiama(nome: str, a: dict, app=_app) -> tuple[str, bool]:
     """(testo per l'agente, è un errore)."""
     if nome in ("vault_search", "vault_read"):
-        if not impostazioni.carica()["agente"]["vault"]:
+        imp = impostazioni.carica()
+        if not imp["agente"]["vault"] or uscite.solo_pc(imp):
             return VAULT_CHIUSO, True
         if vault.radice() is None:
             return "No vault folder is set in PinFlow.", True
@@ -86,7 +87,7 @@ def rispondi(m: dict, app=_app) -> dict | None:
         return None
     p = m.get("params") if isinstance(m.get("params"), dict) else {}
     if m["method"] == "initialize":
-        esito = {"protocolVersion": p.get("protocolVersion") or PROTOCOLLO, "capabilities": {"tools": {}}, "serverInfo": {"name": "pinflow", "version": "0.1.0"}}
+        esito = {"protocolVersion": p.get("protocolVersion") or PROTOCOLLO, "capabilities": {"tools": {}}, "serverInfo": {"name": "pinflow", "version": __version__}}
     elif m["method"] == "ping":
         esito = {}
     elif m["method"] == "tools/list":

@@ -14,7 +14,7 @@ import threading
 import weakref
 from collections.abc import Callable
 
-from pinflow import lingua
+from pinflow import estensione, lingua, uscite
 
 __all__ = ["FRASE_PROVA", "LIMITE_CARATTERI", "LIMITE_S", "MOTORI", "Motore", "MotoreWindows", "ORDINE", "VOCE_PREDEFINITA", "VOCE_PRINCIPALE",
            "VOCE_RISERVA", "VoceRisposta", "etichetta_voce", "parla_qualcuno", "pulisci_per_voce", "spezza_voce"]
@@ -81,6 +81,8 @@ def _elenco_windows() -> list[str]:
 class Motore:
     """Interfaccia di un motore di sintesi: `parla` non blocca, `ferma` interrompe subito."""
 
+    sul_pc = False  # True solo se il testo non lascia questo computer: chi non lo dice conta come online
+
     def voci(self) -> list[str]:
         return []
 
@@ -107,6 +109,8 @@ class Motore:
 
 
 class MotoreWindows(Motore):
+    sul_pc = True
+
     def __init__(self, runner: Callable[[list[str]], object] = _avvia, elenco: Callable[[], list[str]] = _elenco_windows) -> None:
         self._runner, self._elenco, self._voci = runner, elenco, None
         self._lock, self._proc = threading.Lock(), None
@@ -161,9 +165,14 @@ MOTORI: dict[str, Callable[[], Motore]] = {"windows": MotoreWindows, "kokoro": _
 ORDINE = ("kokoro", "windows")
 
 
-def spezza_voce(identificatore: object, motore_vecchio: str = "windows", validi: tuple | dict = ORDINE) -> tuple[str, str]:
+def _fabbriche() -> dict[str, Callable[[], Motore]]:
+    """Le voci di serie più quelle di un'aggiunta personale (estensione.py), che a pari nome vince."""
+    return {**MOTORI, **{k: crea for k, (crea, _) in estensione.attiva().voci.items()}}
+
+
+def spezza_voce(identificatore: object, motore_vecchio: str = "windows", validi: tuple | dict | None = None) -> tuple[str, str]:
     """«motore:nome» ➜ (motore, nome). Un nome vecchio senza «:» vale come voce del `motore_vecchio` (di norma Windows)."""
-    s = " ".join(str(identificatore or "").split())
+    s, validi = " ".join(str(identificatore or "").split()), _fabbriche() if validi is None else validi
     motore, sep, nome = s.partition(":")
     if sep and motore in validi and nome.strip():
         return motore, nome.strip()
@@ -173,7 +182,8 @@ def spezza_voce(identificatore: object, motore_vecchio: str = "windows", validi:
 def etichetta_voce(motore: str, nome: str) -> str:
     from pinflow import voce_kokoro
 
-    trovata = voce_kokoro.ETICHETTE.get(f"{motore}:{nome}")
+    sue = estensione.attiva().voci.get(motore, (None, {}))[1]
+    trovata = {**voce_kokoro.ETICHETTE, **sue}.get(f"{motore}:{nome}")
     if trovata:
         return trovata
     breve = nome.removeprefix("Microsoft ").removesuffix(" Desktop").strip() or nome
@@ -186,7 +196,7 @@ class VoceRisposta:
     se il motore non è disponibile o non riesce a partire (rete assente, servizio muto, venv mancante)."""
 
     def __init__(self, impostazioni: Callable[[], dict] = dict, motori: dict[str, Callable[[], Motore]] | None = None) -> None:
-        self._imp, self._fabbriche, self._motori = impostazioni, motori or MOTORI, {}
+        self._imp, self._fabbriche, self._motori = impostazioni, motori or _fabbriche(), {}
         _istanze.add(self)
 
     def _motore(self, nome: str) -> Motore:
@@ -202,13 +212,25 @@ class VoceRisposta:
         riserva = spezza_voce(imp.get("voce_riserva") or VOCE_RISERVA, "windows")
         return principale, riserva
 
-    def _catena(self) -> list[tuple[str, str]]:
-        principale, riserva = self._scelte()
+    def _principale(self, riservata: bool) -> tuple[tuple[str, str], bool]:
+        """(voce che parla per prima, solo voci sul PC?). Se per le risposte riservate hai scelto una voce sul PC, neanche la riserva va online."""
+        imp, scelta = self._imp(), self._scelte()[0]
+        solo = uscite.solo_pc(imp)
+        if riservata and imp.get("voce_privato"):
+            scelta = spezza_voce(imp["voce_privato"])
+            solo = solo or self._sul_pc(scelta[0])
+        return scelta, solo
+
+    def _sul_pc(self, motore: str) -> bool:
+        return motore in self._fabbriche and self._motore(motore).sul_pc is True
+
+    def _catena(self, riservata: bool = False) -> list[tuple[str, str]]:
+        (principale, solo), riserva = self._principale(riservata), self._scelte()[1]
         catena: list[tuple[str, str]] = []
         for voce in (principale, riserva, ("windows", VOCE_PREDEFINITA)):
             if voce not in catena:
                 catena.append(voce)
-        return catena
+        return [v for v in catena if self._sul_pc(v[0])] if solo else catena
 
     def _prova_catena(self, testo: str, catena: list[tuple[str, str]]) -> bool:
         self.ferma()  # mai due voci insieme, anche di motori diversi
@@ -224,17 +246,17 @@ class VoceRisposta:
             log.info("voce risposta: %s non disponibile, passo oltre", motore)
         return False
 
-    def parla(self, testo: str) -> bool:
+    def parla(self, testo: str, riservata: bool = False) -> bool:
         pulito = pulisci_per_voce(testo)
-        return bool(pulito) and self._prova_catena(pulito, self._catena())
+        return bool(pulito) and self._prova_catena(pulito, self._catena(riservata))
 
-    def prepara(self) -> None:
+    def prepara(self, riservata: bool = False) -> None:
         """L'agente comincia a pensare: la voce principale si prepara (player avviato, connessione aperta) così la risposta
         si sente quasi insieme al testo. Non blocca; costo zero se `voce_risposta` è spenta; scade da sola se non serve."""
         if not self._imp().get("voce_risposta"):
             return
-        (motore, nome), _r = self._scelte()
-        if motore not in self._fabbriche:
+        (motore, nome), solo = self._principale(riservata)
+        if motore not in self._fabbriche or (solo and not self._sul_pc(motore)):
             return
         try:
             m = self._motore(motore)
@@ -252,20 +274,22 @@ class VoceRisposta:
         """Pulsante «Prova»: una frase con la voce indicata (o la principale), SENZA ripiego: si sente quella vera."""
         principale, _r = self._scelte()
         scelta = spezza_voce(voce, "windows") if voce else principale
+        if uscite.solo_pc(self._imp()) and not self._sul_pc(scelta[0]):
+            return False
         return self._prova_catena(lingua.t(FRASE_PROVA), [scelta])
 
     def elenco(self) -> dict:
         """Voci per i due menu: [{id, nome}] (solo motori disponibili) + le due scelte attuali."""
         voci = []
-        for motore in ORDINE:
-            if motore not in self._fabbriche:
-                continue
+        for motore in (*(m for m in self._fabbriche if m not in ORDINE), *(m for m in ORDINE if m in self._fabbriche)):
             m = self._motore(motore)
             if m.disponibile():
                 voci += [{"id": f"{motore}:{n}", "nome": etichetta_voce(motore, n)} for n in m.voci()]
         principale, riserva = self._scelte()
+        privata = self._imp().get("voce_privato")
+        usate = [principale, riserva, *([spezza_voce(privata)] if privata else [])]
         presenti = {v["id"] for v in voci}
-        voci += [{"id": ":".join(s), "nome": etichetta_voce(*s) + ", da installare"} for s in dict.fromkeys((principale, riserva)) if ":".join(s) not in presenti]
+        voci += [{"id": ":".join(s), "nome": etichetta_voce(*s) + ", da installare"} for s in dict.fromkeys(usate) if ":".join(s) not in presenti]
         return {"voci": voci, "scelta": ":".join(principale), "riserva": ":".join(riserva)}
 
     def in_corso(self) -> bool:

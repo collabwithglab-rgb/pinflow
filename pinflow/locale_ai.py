@@ -7,7 +7,7 @@ import threading
 import time
 import urllib.request
 
-from pinflow import impostazioni, vault
+from pinflow import impostazioni, uscite, vault
 
 __all__ = ["acceso", "chiedi", "dimentica", "modello", "url"]
 
@@ -27,7 +27,10 @@ _lock = threading.Lock()
 
 
 def url() -> str:
-    return impostazioni.carica()["locale_url"]
+    imp = impostazioni.carica()
+    if not uscite.motore_ammesso(imp["locale_url"], imp):
+        raise ConnectionError("con «Tutto sul PC» il motore locale deve stare su questo computer")
+    return imp["locale_url"]
 
 
 def _modelli(opener=None) -> list[str]:

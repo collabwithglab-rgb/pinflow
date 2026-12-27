@@ -47,12 +47,17 @@ _PREDEFINITI: dict = {
     "pulizia": True,
     "correzione": False,  # LLM (Groq se c'è la chiave, altrimenti il motore locale) sistema il testo stile Wispr Flow; mai in modo agente
     "groq": False,  # sotto sforzo (o Whisper locale su CPU/freddo) l'audio va a Groq Whisper
+    "solo_pc": False,  # «Tutto sul PC»: niente servizi online, qualunque cosa dicano le altre voci (uscite.py)
+    "aggiunta": False,  # l'ultima volta c'era un'aggiunta personale: se sparisce, l'app si ferma (estensione.py)
+    "audio_privato": False,  # True = anche la voce delle domande riservate può andare a Groq
+    "groq_testo": True,  # con la chiave, correzione e riscrittura usano Groq; False = solo il motore locale
     "a_pezzi": True,  # trascrive alle pause mentre parli, al rilascio resta solo la coda
     "taglia_silenzi": False,  # taglio dei silenzi prima di Whisper, letto in app_lavoro.py
     "voce_risposta": False,  # la risposta dell'agente letta ad alta voce (voce di Windows, locale); spenta di default
     "voce_motore": "windows",  # letta solo per i vecchi `voce_nome` senza «motore:» (compatibilità)
     "voce_nome": "windows:Microsoft Elsa Desktop",  # voce principale «motore:nome»
     "voce_riserva": "kokoro:im_nicola",  # voce di riserva se la principale non parte (Nicola, sul PC, se installata)
+    "voce_privato": "",  # chi legge le risposte dei cervelli riservati; vuota = la voce principale
     "invio_a_voce": True,  # «premi invio» a voce a fine frase
     "snippet": [],  # [{"dico": frase breve, "testo": testo lungo}]; scatta solo se la dettatura è la frase da sola
     "stili_app": True,  # stile della correzione scelto dall'app in cui scrivi (STILI_VALIDI)
@@ -189,7 +194,7 @@ def normalizza(dati: dict | None) -> dict:
     if dati.get("lingua") in LINGUE_VALIDE:
         base["lingua"] = dati["lingua"]
     for chiave_bool in ("pulizia", "correzione", "groq", "a_pezzi", "invio_a_voce", "voce_risposta", "taglia_silenzi",
-                        "stili_app", "riscrivi"):
+                        "stili_app", "riscrivi", "solo_pc", "audio_privato", "groq_testo", "aggiunta"):
         if isinstance(dati.get(chiave_bool), bool):
             base[chiave_bool] = dati[chiave_bool]
     base["snippet"] = _normalizza_snippet(dati.get("snippet"))
@@ -199,6 +204,7 @@ def normalizza(dati: dict | None) -> dict:
     for chiave_voce in ("voce_nome", "voce_riserva"):
         if isinstance(dati.get(chiave_voce), str) and dati[chiave_voce].strip():
             base[chiave_voce] = " ".join(dati[chiave_voce].split())[:80]
+    base["voce_privato"] = _riga(dati.get("voce_privato"), 80)
     tp = dati.get("tieni_pronto")
     if tp in TIENI_PRONTO_VALIDI and not isinstance(tp, bool):
         base["tieni_pronto"] = tp

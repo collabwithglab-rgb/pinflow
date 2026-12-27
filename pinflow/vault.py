@@ -5,7 +5,7 @@ Mai: file nascosti (.obsidian, .git), note fuori dal vault, e tutto ciò che nel
 import re
 from pathlib import Path
 
-from pinflow import impostazioni
+from pinflow import estensione, impostazioni
 from pinflow.lingua import t
 
 __all__ = ["cartella_note", "cerca", "conta", "contiene", "leggi", "radice"]
@@ -101,5 +101,7 @@ def _nome(casa: Path, sotto: str) -> str:
 
 def cartella_note(sotto: str) -> Path:
     """Dove PinFlow scrive le sue note: nel vault se c'è, altrimenti in Documenti."""
+    if (dove := estensione.attiva().cartella_note) and (tua := dove(sotto)):
+        return tua
     casa = (radice() or Path.home() / "Documents") / "PinFlow"
     return casa / _nome(casa, sotto)

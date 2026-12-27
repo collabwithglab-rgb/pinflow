@@ -16,6 +16,7 @@ from pinflow import (
     chiave,
     collega_agenti,
     collegamenti,
+    estensione,
     finestra,
     impara,
     lingua,
@@ -58,6 +59,12 @@ def vram(caldo: bool, dove: str, locale: bool, whisper_gb: float = 2.2) -> dict:
             "libera": round(max(0.0, tetto - usata), 1)}
 
 
+def _cervelli() -> bytes:
+    """Quello che la pagina deve sapere di un'aggiunta personale: i nomi dei cervelli, e se il motore è suo (allora la scheda Modelli non serve)."""
+    suoi = {k: {"etichetta": c.etichetta, "descrizione": c.descrizione, "riservato": c.riservato} for k, c in estensione.attiva().cervelli.items()}
+    return f"const CHIAVE_TUA={json.dumps(estensione.attiva().chiave_groq is not None)};const CERVELLI={json.dumps(suoi)},MOTORE_TUO={json.dumps(motore_whisper.esterno() is not None)};\n".encode()
+
+
 def _nella_lingua(f: Path) -> bytes:
     """La pagina parte già nella lingua giusta: `lang` nell'HTML e la tabella davanti a lingua.js (vuota in italiano)."""
     corpo, ora = f.read_bytes(), lingua.corrente()
@@ -65,7 +72,7 @@ def _nella_lingua(f: Path) -> bytes:
         return corpo.replace(b'<html lang="it"', f'<html lang="{ora}"'.encode(), 1)
     if f.name == "lingua.js":
         diz = lingua.tabella() if ora == "en" else {}
-        return f"const LINGUA={json.dumps(ora)},DIZ={json.dumps(diz, ensure_ascii=False)};\n".encode() + corpo
+        return f"const LINGUA={json.dumps(ora)},DIZ={json.dumps(diz, ensure_ascii=False)};\n".encode() + _cervelli() + corpo
     return corpo
 
 
@@ -305,7 +312,7 @@ def _crea_gestore(p: Pannello):
             if u.path == "/modelli":
                 return self._json(p.modelli.stato())
             if u.path == "/agenti":
-                return self._json({**collega_agenti.stato(), "groq": bool(chiave.chiave_groq())})
+                return self._json({**collega_agenti.stato(), "groq": chiave.presente()})
             if u.path == "/ritratto":
                 return self._json(ritratto.stato())
             if u.path == "/livello":
@@ -335,7 +342,7 @@ def _crea_gestore(p: Pannello):
             if self.path == "/agenti/collega":
                 return self._json(collega_agenti.collega(str(dati.get("chi") or "")))
             if self.path == "/groq-chiave":
-                return self._json({"ok": chiave.salva_groq(dati.get("valore") or ""), "presente": bool(chiave.chiave_groq())})
+                return self._json({"ok": chiave.salva_groq(dati.get("valore") or ""), "presente": chiave.presente()})
             if self.path == "/trascritti/apri":
                 return self._json({"ok": chiamate_elenco.apri(dati.get("nome"))})
             if self.path == "/riprova":

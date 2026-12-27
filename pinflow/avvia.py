@@ -12,7 +12,25 @@ RADICE = Path(__file__).resolve().parents[1]
 if str(RADICE) not in sys.path:
     sys.path.insert(0, str(RADICE))
 
-from pinflow import agente, chiamate, collegamenti, collegamento, domande_agenti, frasi, impostazioni, lingua, nuvola, parole_vista, riscrivi, sistema  # noqa: E402
+from pinflow import (  # noqa: E402
+    agente,
+    barra_agente,
+    chiamate,
+    collegamenti,
+    collegamento,
+    domande_agenti,
+    estensione,
+    frasi,
+    impostazioni,
+    lingua,
+    motore,
+    nuvola,
+    parole_vista,
+    riscrivi,
+    segnale,
+    sistema,
+    uscite,
+)
 from pinflow.app import AppDettatura  # noqa: E402
 from pinflow.barra import Barra, attiva_dpi  # noqa: E402
 from pinflow.barra_agente import VistaAgente  # noqa: E402
@@ -86,6 +104,14 @@ def main() -> None:
         log.info("già in esecuzione: apro la dashboard della copia accesa")
         chiedi_pannello()
         return None
+    lingua.imposta(impostazioni.carica()["lingua_app"])
+    try:
+        if estensione.carica():
+            barra_agente.rinomina(estensione.attiva().cervelli)
+    except estensione.NonParte as e:
+        log.error("non parto: %s", e)
+        sistema.avvisa(lingua.t(str(e)))
+        return None
 
     barra: list[Barra] = []
     vassoio: list[Vassoio] = []
@@ -93,17 +119,23 @@ def main() -> None:
     vista = VistaAgente(lambda *a: barra[0].aggiorna(*a) if barra else None,  # chip del cervello e «Penso»
                         lambda d: barra[0].evento(d) if barra else None)  # V4 parole mentre parli, V3 passi
 
+    detta = segnale.Segnale()
+    detta.scrivi()
+
     def su_stato(stato: str, messaggio: str) -> None:
+        detta.scrivi(stato in STATI_REGISTRA)
         vista.su_stato(stato, messaggio, app.app_chiamata.percorso if app.app_chiamata else "")
         if vassoio:
             vassoio[0].aggiorna("registra" if stato in STATI_REGISTRA else "pronta" if app.impostazioni["acceso"] else "spenta")
 
     domande = domande_agenti.Domande()
-    lingua.imposta(impostazioni.carica()["lingua_app"])
-    app = AppDettatura(su_stato=su_stato, fn_agente=domande.avvolgi(agente.chiedi), nuvola=nuvola.Nuvola(), fn_riscrivi=riscrivi.riscrivi)
+    app = AppDettatura(su_stato=su_stato, fn_agente=domande.avvolgi(agente.chiedi), nuvola=nuvola.Nuvola(),
+                       fn_riscrivi=lambda testo, come: riscrivi.riscrivi(testo, come, privato=not uscite.testo(app.impostazioni)),
+                       fn_prepara_agente=getattr(estensione.attiva().agente, "prepara", None))
     _pota_frasi(app)
     app.dal_pannello = True  # P segue l'interruttore del pannello
     app.fn_comando = agente.comando  # menu «/» della scheda
+    app.fn_conferma = getattr(estensione.attiva().agente, "conferma", None)  # ✅/❌ della scheda, se l'agente li manda
     domande.collega(app, vista.su_agente)
     app._riapplica_agente()
     pannello = Pannello(app)
@@ -153,7 +185,7 @@ def main() -> None:
     v = Vassoio(su_pannello=pannello.apri, su_interruttore=interruttore, acceso=lambda: app.impostazioni["acceso"])
     vassoio.append(v)
     v.stato = "pronta" if app.impostazioni["acceso"] else "spenta"
-    if "--apri" in sys.argv or not app.impostazioni["modello"]:  # aperta dal desktop, o primo avvio: si parte dal consiglio
+    if "--apri" in sys.argv or not (app.impostazioni["modello"] or motore.esterno()):  # aperta dal desktop, o primo avvio: si parte dal consiglio
         threading.Timer(0.8, pannello.apri).start()
     try:
         v.gira()
@@ -161,6 +193,7 @@ def main() -> None:
         ferma.set()
         osservatore.ferma()
         servizio.chiudi()
+        detta.chiudi()
         pannello.chiudi()
         app.chiudi()
         agente.chiudi()

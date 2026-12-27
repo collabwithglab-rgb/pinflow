@@ -100,7 +100,7 @@ def correggi(testo: str, dizionario=(), privato: bool = False, file_env=None, op
     if stile == "codice" or len(testo.split()) < MIN_PAROLE:
         return testo, None
     try:
-        nuovo, origine = _prova(testo, dizionario, privato, file_env, opener, stile)
+        nuovo, origine = _prova(testo, dizionario, privato, file_env, opener, stile, lingua)
     except Exception as e:
         log.info("correzione: non riuscita (%s)", type(e).__name__)
         return testo, None

@@ -4,7 +4,7 @@ import threading
 import time
 from collections import deque
 
-from pinflow import chiave, correzione, sforzo
+from pinflow import chiave, correzione, sforzo, uscite
 
 __all__ = ["Nuvola", "groq_ultimo_minuto"]
 
@@ -42,6 +42,7 @@ class Nuvola:
         """(testo, (prima, dopo) | None). Spento da imp['correzione']=False."""
         if stile == "codice" or not imp.get("correzione", False):  # nei terminali e negli editor il testo resta letterale
             return testo, None
+        privato = not uscite.testo(imp, privato)
         if stile == "appunti":
             return correzione.correggi(testo, imp.get("dizionario") or (), privato, lingua=str(imp.get("lingua") or "it"))
         return correzione.correggi(testo, imp.get("dizionario") or (), privato, stile=stile, lingua=str(imp.get("lingua") or "it"))

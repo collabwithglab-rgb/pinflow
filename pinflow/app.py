@@ -77,6 +77,7 @@ class AppDettatura(LavoroMixin, ChiamateMixin, InvioMixin, RiscriviMixin, Agente
         self.ultima_correzione: tuple[str, str] | None = None  # (prima, dopo) dell'ultima correzione, per lo storico (V6)
 
         self._lock = threading.Lock()
+        self._lock_impostazioni = threading.Lock()  # due salvataggi insieme: il secondo parte da quello che ha scritto il primo
         self._lock_scrivi = threading.Lock()  # appunti e tastiera: lavoratore e corsie (agente, riscrittura) uno alla volta
         self._in_lavoro = False  # il lavoratore ha una dettatura in mano (app_lavoro._loop_coda)
         self.impostazioni = impostazioni.carica(file_impostazioni)
@@ -151,11 +152,12 @@ class AppDettatura(LavoroMixin, ChiamateMixin, InvioMixin, RiscriviMixin, Agente
     # ---- Impostazioni ----
     def aggiorna_impostazioni(self, nuovi_dati: dict) -> dict:
         """Unisce, salva e applica subito senza riavvio: il pannello può mandare anche un solo campo."""
-        with self._lock:
-            unite = {**self.impostazioni, **nuovi_dati}
-        salvate = impostazioni.salva(unite, self.file_impostazioni)
-        with self._lock:
-            self.impostazioni = salvate
+        with self._lock_impostazioni:
+            with self._lock:
+                unite = {**self.impostazioni, **nuovi_dati}
+            salvate = impostazioni.salva(unite, self.file_impostazioni)
+            with self._lock:
+                self.impostazioni = salvate
         self.tasto.imposta(salvate["tasto"], salvate["modo"])
         self.tasto_cerca.imposta(salvate["tasto_cerca"], "tenuto")
         self._riapplica_agente()

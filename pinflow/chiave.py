@@ -12,9 +12,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from pinflow import estensione, uscite
 from pinflow.impostazioni import CARTELLA_DATI
 
-__all__ = ["ERRORI_GROQ", "GROQ_CHAT", "GROQ_TRASCRIZIONE", "PAUSA_GROQ_S", "azzera_groq", "chiave_groq", "groq_disponibile", "post_json",
+__all__ = ["ERRORI_GROQ", "GROQ_CHAT", "GROQ_TRASCRIZIONE", "PAUSA_GROQ_S", "azzera_groq", "chiave_groq", "groq_disponibile", "post_json", "presente",
            "post_multipart", "salva_groq"]
 
 GROQ_CHAT = "https://api.groq.com/openai/v1/chat/completions"
@@ -72,9 +73,23 @@ def _cifra(dati: bytes, apri: bool = False) -> bytes:
 
 
 def chiave_groq(file: Path | None = None) -> str:
-    """GROQ_API_KEY dall'ambiente, o quella salvata dalla finestra; '' se manca (le funzioni online restano spente in silenzio)."""
+    """GROQ_API_KEY dall'ambiente, o quella salvata dalla finestra; '' se manca (le funzioni online restano spente in silenzio).
+    Con «Tutto sul PC» è come non averla: nessuna strada verso Groq può dimenticarsene."""
+    if uscite.solo_pc():
+        return ""
+    return _chiave(file)
+
+
+def presente() -> bool:
+    """C'è una chiave, anche se adesso «Tutto sul PC» la tiene ferma (per la finestra)."""
+    return bool(_chiave(None))
+
+
+def _chiave(file: Path | None) -> str:
     if valore := os.environ.get("GROQ_API_KEY", "").strip():
         return valore
+    if file is None and (tua := estensione.attiva().chiave_groq):
+        return tua()
     try:
         return _cifra((file or FILE_CHIAVE).read_bytes(), apri=True).decode("utf-8").strip()
     except Exception:  # noqa: BLE001  manca, è di un altro utente o è rovinata: come non averla

@@ -113,7 +113,7 @@ def test_codice_non_chiama_la_rete():
 def test_stile_arriva_al_modello(monkeypatch):
     visti = []
 
-    def finto(testo, dizionario, privato, file_env, opener, stile="appunti"):
+    def finto(testo, dizionario, privato, file_env, opener, stile="appunti", lingua="it"):
         visti.append(stile)
         return "Ciao a tutti.", "groq"
     monkeypatch.setattr(correzione, "_prova", finto)

@@ -76,11 +76,12 @@ def _chiedi(testo: str, istruzione: str, locale: bool, k: str, opener) -> str:
     return str(r["choices"][0]["message"]["content"] or "")
 
 
-def riscrivi(testo: str, istruzione: str, file_env=None, opener=None) -> str | None:
-    """Il testo riscritto, o None (nessun modello, errore, uscita scartata). Mai eccezioni, mai testi nei log."""
+def riscrivi(testo: str, istruzione: str, file_env=None, opener=None, privato: bool = False) -> str | None:
+    """Il testo riscritto, o None (nessun modello, errore, uscita scartata). Mai eccezioni, mai testi nei log.
+    `privato=True`: solo il motore locale."""
     if not (testo or "").strip() or not (istruzione or "").strip() or len(testo) > MAX_TESTO:
         return None
-    k = chiave.chiave_groq(file_env)
+    k = "" if privato else chiave.chiave_groq(file_env)
     if k:
         try:
             nuovo = pulisci_uscita(_chiedi(testo, istruzione, False, k, opener), testo)
