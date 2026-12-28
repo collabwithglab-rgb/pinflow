@@ -17,6 +17,7 @@ __all__ = ["aggancia", "attivo", "monitor", "registra", "togli"]
 
 log = logging.getLogger(__name__)
 _V, _F, _I, _L = ctypes.c_void_p, ctypes.c_float, ctypes.c_int, ctypes.c_long
+GRIGIO = 3  # TextRenderingHintAntiAliasGridFit: DirectWrite senza colori, per il vetro (aloni) ma più nitido di GDI+
 CLEARTYPE = 5  # TextRenderingHintClearTypeGridFit: per chi disegna vuol dire «sotto c'è un fondo pieno»
 _FORME = ("GdipFillPath", "GdipFillEllipse", "GdipDrawLine", "GdipDrawLines", "GdipDrawImageRect")
 _MAX_CACHE = 600
@@ -181,7 +182,7 @@ def _scrivi(gr, testo, n, font, rett, formato, pennello):
         return orig(gr, testo, n, font, rett, formato, pennello)
     d, hint = _s.d, _I()
     d.GdipGetTextRenderingHint(gr, ctypes.byref(hint))
-    info = _info_font(_k(font)) if hint.value == CLEARTYPE else None
+    info = _info_font(_k(font)) if hint.value in (CLEARTYPE, GRIGIO) else None
     if info is None or not _pronto():
         return orig(gr, testo, n, font, rett, formato, pennello)
     el = _F * 6
@@ -207,7 +208,7 @@ def _scrivi(gr, testo, n, font, rett, formato, pennello):
     cx1, cy1 = cx0 + s * clip.w, cy0 + s * clip.h
     _s.code.setdefault(k, []).append((x, base - asc * px, lay, col.value, (max(cx0, x - margine), max(cy0, base - px * 1.3),
                                        min(cx1, x + larg + margine), min(cy1, base + px * 0.6)),
-                                      (gr, testo, n, font, r, formato, pennello)))
+                                      (gr, testo, n, font, r, formato, pennello), 1 if hint.value == CLEARTYPE else 2))
     return 0
 
 
@@ -315,7 +316,7 @@ def _svuota(gr) -> None:
     except Exception:  # noqa: BLE001 - qualunque guasto: da qui in poi GDI+, e il testo di questo giro non si perde
         log.warning("DirectWrite in errore: torno a GDI+", exc_info=True)
         _s.guasto = True
-        for *_x, (g, t, n, f, r, fo, p) in coda:
+        for *_x, (g, t, n, f, r, fo, p), _modo in coda:
             _s.orig["GdipDrawString"](g, t, n, f, ctypes.byref(r), fo, p)
 
 
@@ -332,9 +333,9 @@ def _disegna(coda, punt, W, H, x0, y0, x1, y1) -> None:
     if _m(rt, 57, _L, _V, ctypes.POINTER(wt.RECT))(rt, _s.dc, ctypes.byref(wt.RECT(0, 0, rw, rh))) != 0:
         raise OSError("BindDC")
     _m(rt, 48, None)(rt)
-    _m(rt, 34, None, _I)(rt, 1)  # ClearType
     _m(rt, 36, None, _V)(rt, _parametri())
-    for x, y, lay, argb, (cl, ct, cr, cb), _orig in coda:
+    for x, y, lay, argb, (cl, ct, cr, cb), _orig, modo in coda:
+        _m(rt, 34, None, _I)(rt, modo)  # 1 ClearType, 2 grigio
         _m(pen, 8, None, ctypes.POINTER(_Col))(pen, ctypes.byref(_Col(((argb >> 16) & 255) / 255.0, ((argb >> 8) & 255) / 255.0,
                                                                       (argb & 255) / 255.0, ((argb >> 24) & 255) / 255.0)))
         _m(rt, 45, None, ctypes.POINTER(_RF), _I)(rt, ctypes.byref(_RF(cl - x0, ct - y0, cr - x0, cb - y0)), 1)

@@ -66,8 +66,9 @@ def _pota_frasi(app) -> None:
 def _demo_barra() -> None:
     """Fa vedere gli stati veri sullo schermo per controllarne l'aspetto: niente microfono, tasti o Whisper."""
     attiva_dpi()
-    voce = {"rms": 0.0, "sec": 0.0}
-    barra = Barra(leggi_voce=lambda: (voce["rms"], voce["sec"]), stile=lambda: temi.stile_barra(impostazioni.carica()))
+    voce, imp = {"rms": 0.0, "sec": 0.0}, impostazioni.carica()
+    barra = Barra(leggi_voce=lambda: (voce["rms"], voce["sec"]), stile=lambda: temi.stile_barra(imp),
+                  dimensione=lambda righe, scala: impostazioni.grandezze(imp, righe, scala))
     if not barra.avvia():
         raise SystemExit("finestra non creata")
     t0 = time.monotonic()
@@ -165,7 +166,7 @@ def main() -> None:
 
     b = Barra(leggi_voce=app.voce_barra, su_clic=su_clic,
               posizione=lambda: app.impostazioni.get("posizione", "basso"),
-              dimensione=lambda righe=1440: app.impostazioni.get("dimensione" if righe > 1200 else "dimensione_1080", 115) / 100.0,
+              dimensione=lambda righe, scala: impostazioni.grandezze(app.impostazioni, righe, scala),
               stile=lambda: temi.stile_barra(app.impostazioni))
     if b.avvia():
         barra.append(b)

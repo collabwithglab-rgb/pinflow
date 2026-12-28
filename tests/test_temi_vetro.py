@@ -134,8 +134,7 @@ def test_disegno_vetro_e_opaco_chiaro_scuro(monkeypatch):
     orig_svuota = testo_dw._svuota
 
     def spia_svuota(gr):
-        if testo_dw._s.code.get(testo_dw._k(gr)):
-            usato_dw.append(True)
+        usato_dw.extend(voce[-1] for voce in testo_dw._s.code.get(testo_dw._k(gr)) or ())
         return orig_svuota(gr)
 
     monkeypatch.setattr(testo_dw, "_svuota", spia_svuota)
@@ -155,7 +154,5 @@ def test_disegno_vetro_e_opaco_chiaro_scuro(monkeypatch):
                     f = m.passo(0.016, i * 16.0, 0.08, 12.0)
                 bd.disegna(tela, f, 1.0, stile=stile)
                 tela.chiudi()
-            if vetro:
-                assert not usato_dw, f"DirectWrite ClearType non deve girare con vetro=True ({tema})"
-            else:
-                assert usato_dw, f"DirectWrite ClearType dovrebbe girare a riposo con vetro=False ({tema})"
+            # a riposo scrive sempre il motore di Windows: 2 = grigio sul vetro (niente aloni), 1 = ClearType sul fondo pieno
+            assert set(usato_dw) == {2 if vetro else 1}, (vetro, tema, set(usato_dw))

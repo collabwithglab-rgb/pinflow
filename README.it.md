@@ -11,6 +11,7 @@
 - **Ti dice quale modello prendere.** Guarda scheda video, memoria e processore e ti consiglia un Whisper in parole semplici. Una prova di 5 secondi mette poi la velocità *vera* del tuo PC al posto della stima. Puoi anche cercare su Hugging Face e vedere subito se il PC regge un modello.
 - **Chiedi a un agente.** Accendi **Domande all'agente** in **Impostazioni > Agente**, poi premi `P` mentre detti e la domanda va al motore locale, a Pi o a Claude Code: scegli con `Shift + frecce`. La risposta compare nella barra e può essere letta ad alta voce.
 - **Gli agenti chiedono a te.** Con MCP un agente mostra una domanda nella barra e aspetta: rispondi parlando. Può anche farti trascrivere un file audio sul PC.
+- **Falla tua.** Vetro liquido con intensità regolabile, sei temi chiari e scuri, e la grandezza della barra e del pannello di risposta: automatica per il tuo schermo, o grande quanto vuoi. La **Modalità leggera** è per i PC meno potenti. Finché il vetro sfoca lo sfondo, la barra non compare in schermate e registrazioni dello schermo.
 - **Le tue note, se vuoi.** Indica un vault di Obsidian o una cartella di note Markdown: il motore locale ci cerca dentro per risponderti.
 
 L'app parla italiano e inglese: segue Windows, oppure scegli in **Impostazioni > App**. La dettatura funziona anche in spagnolo, francese, tedesco e portoghese.

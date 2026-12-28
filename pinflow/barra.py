@@ -2,6 +2,7 @@
 import ctypes
 import ctypes.wintypes as wt
 import logging
+import math
 import threading
 import time
 from collections.abc import Callable
@@ -12,7 +13,7 @@ from pinflow.barra_fumetto import ALTEZZA_FUMETTO, FumettoBarra
 from pinflow.barra_logica import ALTEZZA, STATI_CHIAMATA, Modello
 from pinflow.barra_passi import ALTEZZA_TELA_PASSI
 from pinflow.barra_sopra import regola_ritmo, segui_mouse
-from pinflow.barra_vetro import SfondoVetro
+from pinflow.barra_vetro import SfondoVetro, escludi_dalla_cattura
 
 __all__ = ["Barra", "attiva_dpi"]
 
@@ -30,7 +31,8 @@ HWND_TOPMOST = wt.HWND(-1)
 SWP_NOACTIVATE, SWP_SHOWWINDOW = 0x0010, 0x0040
 ULW_ALPHA, AC_SRC_ALPHA = 0x2, 0x1
 MARGINE = 24  # distanza della pillola dal bordo dello schermo, come in anteprima
-MS_FOTOGRAMMA = 16
+MS_FOTOGRAMMA, MS_LEGGERO = 16, 33  # 60 al secondo, 30 in modalità leggera
+RICONTROLLA_VETRO_S = 0.5  # scheda ferma: ogni quanto si guarda se sotto il vetro è cambiato qualcosa
 ALTEZZA_SCHEDA = 520  # tela alta solo a scheda aperta (A3): durante la dettatura resta piccola
 
 LRESULT = ctypes.c_ssize_t
@@ -117,19 +119,20 @@ class Barra:
 
     def __init__(self, leggi_voce: Callable[[], tuple[float, float]] = lambda: (0.0, 0.0),
                  su_clic: Callable[[str], None] | None = None, posizione: Callable[[], str] = lambda: "basso",
-                 dimensione: Callable[..., float] = lambda righe=1440: 1.0,  # 1,15 = 115%; righe del monitor
+                 dimensione: Callable[[int, float], tuple[float, float]] = lambda righe, scala: (1.0, 1.0),  # barra e risposta: 1,15 = 115%
                  stile: Callable[[], dict] = temi.stile_barra) -> None:
         self.leggi_voce, self.su_clic, self.posizione, self.dimensione = leggi_voce, su_clic, posizione, dimensione
         self.stile = stile
         self.modello: Modello | None = None
         self._richiesta: tuple | None = None
-        self._alta = self._tela_alta = ALTEZZA_TELA  # altezza logica della tela: cresce per fumetto (V4) e scheda (A3)
+        self._alta = ALTEZZA_TELA  # altezza logica della tela: cresce per fumetto (V4) e scheda (A3)
         self._eventi: list[dict] = []
-        self._cy = CY_TELA
         self._t_sopra, self._ms = 0.0, MS_FOTOGRAMMA  # _ms: periodo attuale del timer (F2: 50 ms negli stati quasi fermi)
         self._fermo_disegnato = False
         self._chiave_stile: tuple | None = None
         self._sfondo: SfondoVetro | None = None
+        self._esclusa = False  # col vetro sfocato la barra esce dalle catture dello schermo
+        self._ms_base, self._t_vetro = MS_FOTOGRAMMA, 0.0
         self._segue_monitor = False
         self._monitor = None
         self._t_monitor = 0.0
@@ -138,7 +141,8 @@ class Barra:
         self.hwnd = None
         self._tela: Tela | None = None
         self._hbm = self._dc = None
-        self._dpi = 0.0
+        self._dpi = 0.0  # scala di questo istante: scivola fra quella della barra e quella della risposta
+        self._scale, self._cy_px, self._misura_tela = (1.0, 1.0), 0.0, (0, 0)
         self._animata = False
         self._t = 0.0
         self._x = self._y = 0
@@ -208,6 +212,7 @@ class Barra:
                 self._fermo_disegnato = False
                 self._chiave_stile = None
                 if self._animata:
+                    self._mostra()  # anche la grandezza e la posizione possono essere cambiate
                     self._fotogramma()
                 return 0
             if msg == WM_TIMER:
@@ -246,10 +251,10 @@ class Barra:
         if r[0] != "off" and not self._animata:
             self._mostra()
             self._animata = True
-            self._t, self._ms = time.monotonic(), MS_FOTOGRAMMA
-            self._u.SetTimer(self.hwnd, 1, MS_FOTOGRAMMA, None)
+            self._t, self._ms = time.monotonic(), self._ms_base
+            self._u.SetTimer(self.hwnd, 1, self._ms_base, None)
         elif self._animata:
-            regola_ritmo(self, MS_FOTOGRAMMA, veloce=True)  # stato nuovo: la molla riparte a 60 fotogrammi
+            regola_ritmo(self, self._ms_base, veloce=True)  # stato nuovo: la molla riparte a 60 fotogrammi
 
     def _mostra(self) -> None:
         """Sceglie il monitor della finestra attiva, adatta i DPI e posiziona. Niente attivazione."""
@@ -259,40 +264,61 @@ class Barra:
         self._u.GetMonitorInfoW(mon, ctypes.byref(info))
         dx, dy = wt.UINT(96), wt.UINT(96)
         self._s.GetDpiForMonitor(mon, 0, ctypes.byref(dx), ctypes.byref(dy))
-        s = dx.value / 96.0 * max(0.8, min(1.6, float(self.dimensione(info.mon.bottom - info.mon.top) or 1.0)))
+        scala = dx.value / 96.0
+        largo, alto_px = info.work.right - info.work.left, info.work.bottom - info.work.top
+        barra, risposta = self.dimensione(info.mon.bottom - info.mon.top, scala)
+        tetto = max(0.5, min(largo / LARGHEZZA_TELA, alto_px / ALTEZZA_SCHEDA))  # non esce mai dallo schermo
+        self._scale = (min(tetto, scala * barra), min(tetto, scala * risposta))
+        s, grande = self._scale[0], max(self._scale) if self._alta >= ALTEZZA_SCHEDA else self._scale[0]
         testo_dw.monitor(mon)  # ClearType con la sintonia di questo monitor
         alto = self.posizione() == "alto"
         self.modello.ancora = 1.0 if alto else -1.0  # la scheda cresce verso il centro dello schermo
-        self._cy = self._alta - (ALTEZZA_TELA - CY_TELA) if not alto else CY_TELA
-        if s != self._dpi or self._tela_alta != self._alta:
-            self._crea_tela(s)
-        cx = (info.work.left + info.work.right) // 2
-        self._x = cx - self._w_finestra // 2
-        if alto:  # il centro della pillola resta allo stesso punto, con la tela piccola o alta
-            self._y = info.work.top + round(MARGINE * s) - round((self._cy - ALTEZZA / 2) * s)
-        else:
-            self._y = info.work.bottom - round(MARGINE * s) - round((self._cy + ALTEZZA / 2) * s)
+        self._crea_tela(round(LARGHEZZA_TELA * grande), round(self._alta * grande))
+        # il centro della pillola è un punto fisso dello schermo: tela piccola o alta, barra e risposta di grandezze diverse
+        self._cy_px = CY_TELA * grande if alto else self._h_finestra - (ALTEZZA_TELA - CY_TELA) * grande
+        if not self._animata:
+            self._dpi = self._scala_giusta()
+        self._x = (info.work.left + info.work.right) // 2 - self._w_finestra // 2
+        margine = round((MARGINE + ALTEZZA / 2) * s)
+        self._y = round((info.work.top + margine if alto else info.work.bottom - margine) - self._cy_px)
         self._u.SetWindowPos(self.hwnd, HWND_TOPMOST, self._x, self._y, self._w_finestra, self._h_finestra,
                              SWP_NOACTIVATE | SWP_SHOWWINDOW)
 
-    def _crea_tela(self, s: float) -> None:
-        if self._tela is not None:
-            self._tela.chiudi()
-            self._g.DeleteObject(self._hbm)
+    def _scala_giusta(self) -> float:
+        if self.modello.stato == "off" and self._dpi:
+            return self._dpi  # mentre svanisce non cambia misura
+        return self._scale[1 if self.modello.stato == "scheda" else 0]
+
+    def _scivola(self, dt: float) -> bool:
+        """Porta la scala verso quella dello stato (barra o risposta) in un paio di decimi. True mentre si muove."""
+        meta = self._scala_giusta()
+        if abs(meta - self._dpi) > 0.002:
+            self._dpi += (meta - self._dpi) * (1.0 - math.exp(-14.0 * min(0.1, max(0.0, dt))))
+            return True
+        self._dpi = meta
+        return False
+
+    def _crea_tela(self, w: int, h: int) -> None:
+        if (w, h) == self._misura_tela:
+            return
+        vecchia, prima = self._tela, self._hbm
         if self._dc is None:
             schermo = self._u.GetDC(None)
             self._dc = self._g.CreateCompatibleDC(schermo)
             self._u.ReleaseDC(None, schermo)
-        self._dpi = s
-        self._tela_alta = self._alta
-        self._w_finestra = round(LARGHEZZA_TELA * s)
-        self._h_finestra = round(self._alta * s)
-        bmi = _BMI(size=40, w=self._w_finestra, h=-self._h_finestra, planes=1, bits=32)
+        bmi = _BMI(size=40, w=w, h=-h, planes=1, bits=32)
         bits = ctypes.c_void_p()
-        self._hbm = self._g.CreateDIBSection(self._dc, ctypes.byref(bmi), 0, ctypes.byref(bits), None, 0)
-        self._g.SelectObject(self._dc, self._hbm)
-        self._tela = Tela(self._w_finestra, self._h_finestra, bits.value)
-        self._tela.cy = self._cy
+        nuova = self._g.CreateDIBSection(self._dc, ctypes.byref(bmi), 0, ctypes.byref(bits), None, 0)
+        if not nuova:
+            if vecchia is None:
+                raise MemoryError("bitmap della barra non creata")
+            return  # memoria finita: si resta sulla tela di prima
+        self._w_finestra, self._h_finestra, self._hbm = w, h, nuova
+        self._g.SelectObject(self._dc, nuova)
+        self._tela, self._misura_tela = Tela(w, h, bits.value), (w, h)
+        if vecchia is not None:  # dopo: una bitmap ancora scelta in un DC non si può cancellare
+            vecchia.chiudi()
+            self._g.DeleteObject(prima)
 
     def _fotogramma(self) -> None:
         ora = time.monotonic()
@@ -307,26 +333,32 @@ class Barra:
             self.modello.evento(dati)
         rms, secondi = self.leggi_voce()
         f = self.modello.passo(dt, ora * 1000.0, rms, secondi)
+        scivola = self._scivola(dt)
+        self._cy = self._tela.cy = self._cy_px / self._dpi
+        if scivola:
+            f["scala"] = min(f["scala"], 0.998)  # per chi scrive il testo: si sta ancora muovendo
         cliccabile = self.modello.cliccabile()
         if cliccabile != self._cliccabile:
             self._cliccabile = cliccabile
             ex = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
             self._u.SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, ex if cliccabile else ex | WS_EX_TRANSPARENT)
         segui_mouse(self, ora, f)  # scheda (chiusura, token V7) e «Penso» (passi V3)
-        regola_ritmo(self, MS_FOTOGRAMMA)
         s = self.stile()
-        chiave = (bool(s["vetro"]), bool(s["chiaro"]), s["palette"])
+        self._ms_base = MS_LEGGERO if s["leggero"] else MS_FOTOGRAMMA
+        regola_ritmo(self, self._ms_base)
+        chiave = (s["vetro"], s["chiaro"], s["palette"], s["intensita"], s["leggero"])
         stile_cambiato = chiave != self._chiave_stile
         if stile_cambiato:
             self._chiave_stile = chiave
             self._fermo_disegnato = False
-        fermo = self.modello.fermo()
-        if not (fermo and self._fermo_disegnato):  # scheda ferma: niente disegno né copia dei pixel, CPU quasi zero
-            if s["vetro"] and self._sfondo is not None:
-                self._tela.sfondo_bmp = self._sfondo.cattura(self._x, self._y, self._w_finestra, self._h_finestra, ora,
-                                                             forza=stile_cambiato)
-            else:
-                self._tela.sfondo_bmp = None
+            self._regola_esclusione(s["vetro"] and not s["leggero"])
+        fermo = self.modello.fermo() and not scivola
+        saltabile = fermo and self._fermo_disegnato
+        if saltabile and self._esclusa and ora - self._t_vetro >= RICONTROLLA_VETRO_S:  # pagina che scorre sotto la scheda ferma
+            self._sfoca_sotto(s, ora)
+            saltabile = not self._sfondo.cambiato
+        if not saltabile:  # scheda ferma: niente disegno né copia dei pixel, CPU quasi zero
+            self._sfoca_sotto(s, ora, stile_cambiato)
             disegna(self._tela, f, self._dpi, stile=s)
             blend = _BLEND(0, 0, int(max(0.0, min(1.0, f["alfa"])) * 255), AC_SRC_ALPHA)
             self._u.UpdateLayeredWindow(self.hwnd, None, ctypes.byref(wt.POINT(self._x, self._y)),
@@ -339,6 +371,19 @@ class Barra:
             self._animata = False
             self._alta = ALTEZZA_TELA  # alla prossima accensione torna la tela piccola
             self._eventi = []
+
+    def _regola_esclusione(self, si: bool) -> None:
+        """La barra si nasconde alle catture solo quando serve al vetro sfocato: altrimenti si vede in schermate e video."""
+        if si and self._sfondo is None:
+            si = False
+        if si != self._esclusa:
+            self._esclusa = escludi_dalla_cattura(self.hwnd, si)
+
+    def _sfoca_sotto(self, s: dict, ora: float, forza: bool = False) -> None:
+        self._t_vetro = ora
+        self._tela.sfondo_bmp = self._sfondo.cattura(
+            self._x, self._y, self._w_finestra, self._h_finestra, ora, forza=forza, chiaro=s["chiaro"],
+            raggio=max(2, round(3.5 * self._scale[0]))) if self._esclusa else None
 
     def _cy_off(self) -> float:
         return self.modello.ancora * (self.modello.h.x - ALTEZZA) / 2.0

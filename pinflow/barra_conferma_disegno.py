@@ -1,7 +1,7 @@
 """disegno GDI+ dei ✅/❌ nella scheda. Logica in `barra_conferma.py`.
 
-Colori dell'anteprima approvata: riquadro bianco 8%, «No» bianco 12%, «Conferma» bianco 22% che si riempie di bianco
-pieno da sinistra (testo scuro), esito verde chiaro (#7EE2A0) o ambra se il telefono dice di no.
+Col colore del testo del tema: riquadro 8%, «No» 12%, «Conferma» 22% che si riempie da sinistra (lì la scritta si
+inverte), esito verde o ambra se il telefono dice di no.
 """
 import ctypes
 
@@ -13,7 +13,6 @@ from pinflow.lingua import t
 
 __all__ = ["disegna_conferme"]
 
-VERDE_CHIARO, SCURO = 0x7EE2A0, 0x0A0A0A
 _V, _F = ctypes.c_void_p, ctypes.c_float
 _pronte: list = []
 
@@ -22,7 +21,8 @@ def _prepara(d) -> None:
     """Il ritaglio non lo usava nessuno: firme impostate una volta (handle a 64 bit, mai troncati)."""
     if not _pronte:
         d.GdipSetClipRect.argtypes, d.GdipSetClipRect.restype = [_V, _F, _F, _F, _F, ctypes.c_int], ctypes.c_int
-        d.GdipResetClip.argtypes, d.GdipResetClip.restype = [_V], ctypes.c_int
+        d.GdipSaveGraphics.argtypes, d.GdipSaveGraphics.restype = [_V, ctypes.POINTER(ctypes.c_uint)], ctypes.c_int
+        d.GdipRestoreGraphics.argtypes, d.GdipRestoreGraphics.restype = [_V, ctypes.c_uint], ctypes.c_int
         _pronte.append(True)
 
 
@@ -44,7 +44,6 @@ def disegna_conferme(g, gr, conf: Conferme, stati: list[dict], x0: float, y0: fl
     """`testo(g, gr, scritta, x, y, colore, misura)` e `misura(scritta)` della scheda (12,5 px)."""
     s_tema = stile or temi.STILE_PREDEFINITO_SOLIDO
     tx, tx_inv, ambra, verde_ok = s_tema["testo"], s_tema["testo_inv"], s_tema["ambra"], s_tema["verde_chiaro"]
-    chiaro = bool(s_tema.get("chiaro"))
     _prepara(g.d)
     largo = conf.larghezza - 2 * PAD_IN - 16.0
     for v, s in zip(conf.voci, stati):
@@ -61,16 +60,19 @@ def disegna_conferme(g, gr, conf: Conferme, stati: list[dict], x0: float, y0: fl
             _bottone(g, gr, x0 + xn, yb, wn, 0.12, alfa, tx)
             testo(g, gr, t("No"), x0 + xn + (wn - misura(t("No"))) / 2.0, yt, _argb(tx, alfa))
             _bottone(g, gr, x0 + xs, yb, ws, 0.22, alfa, tx)
-            c = s["carica"]
-            if c > 0.0:  # il pieno entra da sinistra in 1 s (ritaglio sul rettangolo che cresce)
-                g.d.GdipSetClipRect(gr, x0 + xs, yb, ws * c, ALTO_BOT, 0)
-                _bottone(g, gr, x0 + xs, yb, ws, 1.0, alfa, tx)
-                g.d.GdipResetClip(gr)
-            scritta = t("Conferma")
+            c, scritta = s["carica"], t("Conferma")
             xt = x0 + xs + (ws - misura(scritta) - 15.0) / 2.0
-            colore = _argb(tx if (chiaro and c < 0.45) else tx_inv, (0.75 if chiaro and c < 0.45 else 0.35 + 0.6 * c) * alfa)
-            _spunta(g, gr, xt, yt + 3.0, colore)
-            testo(g, gr, scritta, xt + 15.0, yt, colore)
+            chiara = _argb(tx, (0.6 + 0.35 * c) * alfa)
+            _spunta(g, gr, xt, yt + 3.0, chiara)
+            testo(g, gr, scritta, xt + 15.0, yt, chiara)
+            if c > 0.0:  # il pieno entra da sinistra in 1 s (ritaglio sul rettangolo che cresce)
+                stato = ctypes.c_uint(0)
+                g.d.GdipSaveGraphics(gr, ctypes.byref(stato))  # 1 = dentro al ritaglio della scheda, che poi torna com'era
+                g.d.GdipSetClipRect(gr, x0 + xs, yb, ws * c, ALTO_BOT, 1)
+                _bottone(g, gr, x0 + xs, yb, ws, 1.0, alfa, tx)
+                _spunta(g, gr, xt, yt + 3.0, _argb(tx_inv, 0.95 * alfa))  # sul pieno la scritta si inverte, fuori resta leggibile
+                testo(g, gr, scritta, xt + 15.0, yt, _argb(tx_inv, 0.95 * alfa))
+                g.d.GdipRestoreGraphics(gr, stato)
             continue
         a = (s["fade"] if s["stato"] == "fatto" else 1.0) * alfa
         if s["stato"] == "faccio":

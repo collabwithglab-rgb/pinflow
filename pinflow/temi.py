@@ -3,6 +3,9 @@ import sys
 import time
 
 __all__ = [
+    "INTENSITA_BASE",
+    "INTENSITA_MAX",
+    "INTENSITA_MIN",
     "PALETTE",
     "PALETTE_BARRA_VALIDE",
     "PALETTE_VALIDE",
@@ -17,13 +20,14 @@ __all__ = [
 PALETTE_VALIDE = ("carta", "lavagna", "salvia", "oceano", "terracotta", "ametista")
 TEMI_BARRA_VALIDI = ("app", "chiaro", "scuro")
 PALETTE_BARRA_VALIDE = ("app", *PALETTE_VALIDE)
+INTENSITA_MIN, INTENSITA_BASE, INTENSITA_MAX = 0, 50, 100  # % dell'effetto vetro
 
 _CHIARO_COMUNE = {
     "testo_inv": 0xFFFFFF,
-    "ambra": 0xB86E00,
-    "rosso": 0xE03E42,
-    "verde": 0x1E8E49,
-    "verde_chiaro": 0x1C8547,
+    "ambra": 0x8A5000,
+    "rosso": 0xD32F33,
+    "verde": 0x1A7F40,
+    "verde_chiaro": 0x14703A,
 }
 _SCURO_COMUNE = {
     "testo": 0xFFFFFF,
@@ -119,7 +123,7 @@ PALETTE: dict[str, dict[str, dict]] = {
                 "vetro_basso": 0xDFEEF8,
                 "superficie": 0xFFFFFF,
                 "testo": 0x0F1F2E,
-                "accento": 0x0284C7,
+                "accento": 0x0372AC,
                 **_CHIARO_COMUNE,
             },
         },
@@ -144,7 +148,7 @@ PALETTE: dict[str, dict[str, dict]] = {
                 "vetro_basso": 0xF3E6D8,
                 "superficie": 0xFFFDF9,
                 "testo": 0x261A14,
-                "accento": 0xC85A32,
+                "accento": 0xB54C26,
                 **_CHIARO_COMUNE,
             },
         },
@@ -244,9 +248,12 @@ def stile_barra(imp: dict | None = None) -> dict:
         palette = palette_barra
     else:
         palette = _palette_valida(dati.get("palette", "carta"))
-    modo = "scuro" if scuro else "chiaro"
+    modo, vetro = "scuro" if scuro else "chiaro", bool(dati.get("vetro", True))
     return {
-        "vetro": bool(dati.get("vetro", True)),
+        "vetro": vetro,
+        "intensita": dati.get("vetro_intensita", INTENSITA_BASE) / 100.0,
+        "leggero": bool(dati.get("leggera", False)),
+        "tenue": (0.60 if vetro else 0.55) if scuro else (0.70 if vetro else 0.64),  # opacità del testo secondario
         "chiaro": not scuro,
         "palette": palette,
         **PALETTE[palette][modo]["barra"],

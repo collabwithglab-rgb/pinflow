@@ -11,6 +11,7 @@
 - **It tells you which model to get.** It looks at your graphics card, memory and processor and recommends a Whisper model in plain words. A 5-second test then replaces the estimate with the *real* speed of your PC. You can also search Hugging Face and see right away whether your PC can run a model.
 - **Ask an agent.** Turn on **Questions to the agent** in **Settings > Agent**, then press `P` while dictating and the question goes to your local model, Pi or Claude Code: pick with `Shift + arrows`. The answer appears in the bar, and can be read aloud.
 - **Agents can ask you.** Through MCP, an agent shows a question in the bar and waits. You answer by talking. It can also have audio files transcribed on your PC.
+- **Make it yours.** Liquid glass with adjustable intensity, six themes in light and dark, and the size of the bar and of the answer panel: automatic for your screen, or as big as you like. **Lightweight mode** suits slower PCs. While the glass blurs the background, the bar does not show up in screenshots and screen recordings.
 - **Your notes, if you want.** Point it at an Obsidian vault or any folder of Markdown notes: the local model searches it to answer you.
 
 The app speaks English and Italian: it follows Windows, or you choose in **Settings > App**. Dictation also works in Spanish, French, German and Portuguese.

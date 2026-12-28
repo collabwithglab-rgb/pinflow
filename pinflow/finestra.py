@@ -19,7 +19,6 @@ log = logging.getLogger("pinflow")
 BROWSER = next((p for p in (Path(os.environ.get(v, "")) / c for c in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe")
                             for v in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")) if p.is_file()), Path("msedge.exe"))
 LARGA, ALTA = 760, 860
-SFONDI = {True: "#141312", False: "#faf9f6"}  # gli stessi di pannello.css: niente lampo bianco all'apertura
 WM_NCCALCSIZE, WM_NCLBUTTONDOWN, HTTOP, GWLP_WNDPROC = 0x83, 0xA1, 12, -4
 WM_WINDOWPOSCHANGING, WM_WINDOWPOSCHANGED, SWP_NOSIZE = 0x46, 0x47, 1
 SM_CYSIZEFRAME, SM_CXPADDEDBORDER = 33, 92
@@ -36,10 +35,6 @@ def comando(url: str) -> list[str]:
         return comando_browser(url)
     senza_terminale = Path(sys.executable).with_name("pythonw.exe")
     return [str(senza_terminale if senza_terminale.is_file() else sys.executable), "-m", "pinflow.finestra", f"--app={url}"]
-
-
-def _scuro(tema: str) -> bool:
-    return temi.app_scuro({"tema": tema})
 
 
 class _Posto(ctypes.Structure):

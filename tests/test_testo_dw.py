@@ -55,10 +55,20 @@ def test_animazione_resta_gdiplus():
     assert not testo_dw._s.code  # suggerimento 4: niente coda DirectWrite
 
 
+def test_sul_vetro_lettere_nitide_senza_colori():
+    from pinflow import testo_dw
+
+    grigio = _tela_scritta(testo_dw.GRIGIO)
+    assert (grigio[..., :3].max(-1) > 200).sum() > 80
+    assert (grigio[..., :3].max(-1).astype(int) - grigio[..., :3].min(-1)).max() <= 2  # nessun alone colorato
+    colori = _tela_scritta(testo_dw.CLEARTYPE)
+    assert (colori[..., :3].max(-1).astype(int) - colori[..., :3].min(-1)).max() > 20
+
+
 def test_impostazioni_dimensione_per_monitor():
     from pinflow import impostazioni as imp
 
     norm = imp.normalizza
     out = norm({"dimensione": 120, "dimensione_1080": 130})
     assert out["dimensione"] == 120 and out["dimensione_1080"] == 130
-    assert norm({"dimensione_1080": 999})["dimensione_1080"] == 115
+    assert norm({"dimensione_1080": 999})["dimensione_1080"] == 0  # fuori misura: automatica

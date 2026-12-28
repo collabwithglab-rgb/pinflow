@@ -41,13 +41,16 @@ def test_crediti_e_logo_nella_pagina():
     html = (Path(finestra.__file__).parent / "pannello.html").read_text(encoding="utf-8")
     assert set(re.findall(r'<a [^>]*href="(https://[^"]+)"', html)) == {
         "https://www.youtube.com/@giuseppz", "https://giuseppz.vercel.app", "https://instagram.com/giuseppz_", "https://x.com/giuseppz_", "https://github.com/collabwithglab-rgb"}
-    assert logo.PUNTINA.replace(" ", "")[:60] in html.replace(" ", "")
+    svg = (Path(finestra.__file__).parents[1] / "docs" / "logo.svg").read_text(encoding="utf-8")
+    for disegno in (logo.SEGNO, logo.SEGNO_GRIGIO):  # lo stesso segno nelle icone, nella finestra e nel README
+        assert disegno.replace(" ", "") in html.replace(" ", "") and disegno.replace(" ", "") in svg.replace(" ", "")
 
 
 def test_logo_ben_formato():
     quanti = {"M": 2, "L": 2, "C": 6, "Z": 0}
-    pezzi = logo.tratti()
-    assert pezzi[0][0] == "M" and pezzi[-1][0] == "Z" and all(len(n) == quanti[c] for c, n in pezzi)
+    for disegno in (logo.SEGNO, logo.SEGNO_GRIGIO):
+        pezzi = logo.tratti(disegno)
+        assert pezzi[0][0] == "M" and pezzi[-1][0] == "Z" and all(len(n) == quanti[c] for c, n in pezzi)
 
 
 def test_zoom_nei_limiti():

@@ -6,7 +6,7 @@ import secrets
 from pathlib import Path
 
 from pinflow import lingua
-from pinflow.temi import PALETTE_BARRA_VALIDE, PALETTE_VALIDE, TEMI_BARRA_VALIDI
+from pinflow.temi import INTENSITA_BASE, INTENSITA_MAX, INTENSITA_MIN, PALETTE_BARRA_VALIDE, PALETTE_VALIDE, TEMI_BARRA_VALIDI
 
 __all__ = [
     "CARTELLA_DATI",
@@ -19,6 +19,7 @@ __all__ = [
     "TEMI_BARRA_VALIDI",
     "TIENI_PRONTO_VALIDI",
     "carica",
+    "grandezze",
     "normalizza",
     "parole_calde",
     "predefiniti",
@@ -31,7 +32,8 @@ FILE_IMPOSTAZIONI = CARTELLA_DATI / "impostazioni.json"
 MODI_VALIDI = ("tenuto", "tocco", "entrambi")
 TIENI_PRONTO_VALIDI = (10, 60, "sempre")
 POSIZIONI_VALIDE = ("basso", "alto")
-DIMENSIONI_VALIDE = (100, 110, 115, 120, 130, 145)  # % della barra; una per i monitor 2K e oltre, una per il 1080p
+GRANDEZZA_MIN, GRANDEZZA_MAX = 70, 200  # % di barra e risposta, per i monitor 2K e per il 1080p; 0 = automatica
+RIGHE_1080 = 1200  # fino a qui un monitor conta come 1080p
 ZOOM_MIN, ZOOM_MAX = 60, 220
 LINGUE_VALIDE = ("it", "en", "es", "fr", "de", "pt")
 STILI_VALIDI = ("chat", "mail", "appunti", "codice")  # «appunti» = la correzione di sempre, «codice» = nessuna correzione AI
@@ -69,14 +71,18 @@ _PREDEFINITI: dict = {
     "riscrivi": False,  # Ctrl+Alt poi R = il testo selezionato viene riscritto come dici a voce
     "tieni_pronto": 60,
     "posizione": "basso",
-    "dimensione": 115,  # monitor 2K e oltre
-    "dimensione_1080": 115,  # monitor fino a 1200 righe (pixel più grossi)
+    "dimensione": 0,  # % della barra sui monitor 2K e oltre; 0 = la trova da sola
+    "dimensione_1080": 0,  # e su quelli fino a 1200 righe (pixel più grossi)
+    "risposta": 0,  # lo stesso per il pannello di risposta
+    "risposta_1080": 0,
     "suoni": True,
     "avvio": False,
     "statistiche_parole": False,  # conteggi di parole e correzioni, solo locali
     "tema": "auto",
     "palette": "carta",
     "vetro": True,
+    "vetro_intensita": INTENSITA_BASE,  # %: 0 quasi pieno, 100 molto trasparente
+    "leggera": False,  # PC meno potenti: niente sfocatura dal vivo, meno fotogrammi e animazioni
     "tema_barra": "app",
     "palette_barra": "app",
     "zoom": 100,  # % della finestra: Ctrl e +, −, 0
@@ -176,6 +182,16 @@ def _normalizza_mai(valore) -> list[str]:
     return out
 
 
+def grandezze(imp: dict, righe: int, scala: float = 1.0) -> tuple[float, float]:
+    """(barra, pannello di risposta) per un monitor alto `righe` pixel con lo zoom di Windows `scala`; 1,0 = 100%.
+
+    In automatico più grande dove una lettera ha pochi pixel: è lì che la scrittura sembra sgranata."""
+    piccolo = righe <= RIGHE_1080
+    auto = 110 if scala >= 1.5 else 115 if scala >= 1.25 else 130 if piccolo else 120
+    coda = "_1080" if piccolo else ""
+    return (imp.get("dimensione" + coda) or auto) / 100.0, (imp.get("risposta" + coda) or auto) / 100.0
+
+
 def normalizza(dati: dict | None) -> dict:
     """Valida e completa un dizionario di impostazioni coi valori predefiniti."""
     base = predefiniti()
@@ -202,7 +218,7 @@ def normalizza(dati: dict | None) -> dict:
     if dati.get("lingua") in LINGUE_VALIDE:
         base["lingua"] = dati["lingua"]
     for chiave_bool in ("pulizia", "correzione", "groq", "a_pezzi", "invio_a_voce", "voce_risposta", "taglia_silenzi",
-                        "stili_app", "riscrivi", "solo_pc", "audio_privato", "groq_testo", "aggiunta", "vetro"):
+                        "stili_app", "riscrivi", "solo_pc", "audio_privato", "groq_testo", "aggiunta", "vetro", "leggera"):
         if isinstance(dati.get(chiave_bool), bool):
             base[chiave_bool] = dati[chiave_bool]
     base["snippet"] = _normalizza_snippet(dati.get("snippet"))
@@ -218,9 +234,12 @@ def normalizza(dati: dict | None) -> dict:
         base["tieni_pronto"] = tp
     elif str(tp) in ("10", "60"):
         base["tieni_pronto"] = int(tp)
-    for chiave in ("dimensione", "dimensione_1080"):
-        if str(dati.get(chiave)) in {str(d) for d in DIMENSIONI_VALIDE} and not isinstance(dati.get(chiave), bool):
-            base[chiave] = int(dati[chiave])
+    for chiave in ("dimensione", "dimensione_1080", "risposta", "risposta_1080"):
+        n = dati.get(chiave)
+        if isinstance(n, int) and not isinstance(n, bool) and GRANDEZZA_MIN <= n <= GRANDEZZA_MAX:
+            base[chiave] = n
+        if "risposta" not in dati and n == 115:  # file di prima: 115 era il valore di fabbrica, non una scelta
+            base[chiave] = 0
     zoom = dati.get("zoom")
     if isinstance(zoom, int) and not isinstance(zoom, bool) and ZOOM_MIN <= zoom <= ZOOM_MAX:
         base["zoom"] = zoom
@@ -232,6 +251,9 @@ def normalizza(dati: dict | None) -> dict:
         base["avvio"] = dati["avvio"]
     if isinstance(dati.get("statistiche_parole"), bool):
         base["statistiche_parole"] = dati["statistiche_parole"]
+    intensita = dati.get("vetro_intensita")
+    if isinstance(intensita, int) and not isinstance(intensita, bool) and INTENSITA_MIN <= intensita <= INTENSITA_MAX:
+        base["vetro_intensita"] = intensita
     if dati.get("tema") in ("auto", "chiaro", "scuro"):
         base["tema"] = dati["tema"]
     if dati.get("palette") in PALETTE_VALIDE:

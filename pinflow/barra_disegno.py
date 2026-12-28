@@ -4,18 +4,17 @@ import ctypes.wintypes as wt
 import math
 from pathlib import Path
 
-from pinflow import logo, temi, testo_dw
+from pinflow import barra_vetro, logo, temi, testo_dw
 from pinflow.barra_logica import ALTEZZA_CHIAMATA, LARGO_SI, MARGINE_SI
-from pinflow.barra_vetro import disegna_superficie
 from pinflow.lingua import t
 
 __all__ = ["ALTEZZA_TELA", "CY_TELA", "LARGHEZZA_TELA", "Tela", "disegna", "disegna_icona", "elemento_a", "gdip", "icona_vassoio",
-           "misura_testo"]
+           "misura_testo", "resa_testo"]
 
 LARGHEZZA_TELA, ALTEZZA_TELA, CY_TELA = 520, 110, 45  # unità logiche: spazio per pillola più lunga e ombra
 PARGB = 0x000E200B
 FONT_TESTO = ("Segoe UI Variable Text", "Segoe UI")
-BIANCO, NERO_PILLOLA, ROSSO, AMBRA = 0xFFFFFF, 0x0A0A0A, 0xFF5A5F, 0xFFB340
+BIANCO, ROSSO, VERDE_LOGO = 0xFFFFFF, 0xFF5A5F, 0x0EE564  # icona del vassoio: i colori della barra stanno in `temi`
 CLSID_PNG = (0x557CF406, 0x1A04, 0x11D3, (0x9A, 0x73, 0x00, 0x00, 0xF8, 0x1E, 0xF3, 0x2E))
 _V, _F, _I = ctypes.c_void_p, ctypes.c_float, ctypes.c_int
 _PV = ctypes.POINTER(_V)
@@ -199,6 +198,12 @@ def _scrivi(g: _Gdip, gr, testo: str, x: float, colore: int) -> None:
     g.d.GdipDrawString(gr, testo, len(testo), g.font, ctypes.byref(_Rett(round(x), -alto / 2, 400, alto + 4)), g.formato, g.pennello)
 
 
+def resa_testo(stile: dict, riposo: bool) -> int:
+    """Come si scrivono le lettere: mentre qualcosa si muove antialias semplice; ferme, il motore di Windows, col ClearType
+    solo sul fondo pieno (sul vetro farebbe aloni colorati) e in grigio sul vetro."""
+    return 4 if not riposo else testo_dw.GRIGIO if stile["vetro"] else testo_dw.CLEARTYPE
+
+
 def disegna(tela: Tela, f: dict, dpi: float = 1.0, stile: dict | None = None) -> None:
     """Un fotogramma. f arriva da barra_logica.Modello.passo; l'opacità generale la applica la finestra."""
     s = stile or temi.STILE_PREDEFINITO_SOLIDO
@@ -208,15 +213,14 @@ def disegna(tela: Tela, f: dict, dpi: float = 1.0, stile: dict | None = None) ->
     d = g.d
     d.GdipGraphicsClear(gr, 0)
     d.GdipResetWorldTransform(gr)
-    # Mai ClearType su vetro traslucido (aloni colorati) né mentre la scala si muove
-    d.GdipSetTextRenderingHint(gr, 4 if s["vetro"] else (5 if f["scala"] >= 0.999 else 4))
+    d.GdipSetTextRenderingHint(gr, resa_testo(s, f["scala"] >= 0.999))
     d.GdipTranslateWorldTransform(gr, tela.w / 2.0, getattr(tela, "cy", CY_TELA) * dpi, 1)
     d.GdipScaleWorldTransform(gr, f["scala"] * dpi, f["scala"] * dpi, 0)
     d.GdipTranslateWorldTransform(gr, 0.0, f["dy"] + f["cy_off"], 0)
 
     w, h = f["w"], f["h"]
     sx = -w / 2.0
-    disegna_superficie(g, gr, tela, sx, -h / 2.0, w, h, f["raggio"], 1.0, s, compatto=(f["scheda"] is None))
+    barra_vetro.disegna_superficie(g, gr, tela, sx, -h / 2.0, w, h, f["raggio"], 1.0, s, compatto=(f["scheda"] is None))
 
     p = f["pezzi"]
     if p["chip"] > 0.01:  # il cervello dell'agente, a sinistra
@@ -249,7 +253,7 @@ def disegna(tela: Tela, f: dict, dpi: float = 1.0, stile: dict | None = None) ->
         _pillola(g, sx + w - 23.5, -4.5, 9.0, 9.0, 2.5)
         _riempi(g, gr, _argb(rosso, p["s"]))
     if p["tm"] > 0.01:
-        _scrivi(g, gr, f["timer"], sx + w - f["tm_dx"], _argb(ambra if f["limite"] else tx, p["tm"] * (1.0 if f["limite"] else 0.62)))
+        _scrivi(g, gr, f["timer"], sx + w - f["tm_dx"], _argb(ambra if f["limite"] else tx, p["tm"] * (1.0 if f["limite"] else s["tenue"])))
     if p["m"] > 0.01 and f["testo"]:
         _scrivi(g, gr, f["testo"], sx + f["msg_x"], _argb(tx, p["m"]))
     if p["r"] > 0.01:
@@ -337,21 +341,10 @@ def icona_vassoio(stato: str) -> int:
     return int(ic.value or 0)
 
 
-def disegna_icona(t: Tela, lato: int, colore: int = BIANCO) -> None:
-    """Il logo su un quadrato morbido: lo stesso sul desktop, nella finestra e accanto all'orologio, dove il colore dice lo stato."""
-    g, d = gdip(), gdip().d
-    piccola = lato < 40
-    largo = 345.0 if piccola else 440.0  # quanto logo sta nel quadrato
-    d.GdipScaleWorldTransform(t.gr, lato / largo, lato / largo, 0)
-    d.GdipTranslateWorldTransform(t.gr, largo / 2.0 - logo.CENTRO[0], largo / 2.0 - logo.CENTRO[1], 0)
-    _pillola(g, logo.CENTRO[0] - largo / 2.0, logo.CENTRO[1] - largo / 2.0, largo, largo, largo * 0.24)
-    _riempi(g, t.gr, _argb(logo.FONDO, 1.0))
-    for x, y, w, h in logo.BARRE_PICCOLE if piccola else logo.BARRE:
-        _pillola(g, x, y, w, h, w / 2.0)
-        _riempi(g, t.gr, _argb(logo.GRIGIO if colore == BIANCO else colore, 1.0))
+def _tracciato(g: _Gdip, disegno: str) -> None:
+    d, qui = g.d, [0.0, 0.0]
     d.GdipResetPath(g.percorso)
-    qui = [0.0, 0.0]
-    for comando, n in logo.tratti():
+    for comando, n in logo.tratti(disegno):
         if comando == "Z":
             d.GdipClosePathFigure(g.percorso)
             continue
@@ -360,5 +353,42 @@ def disegna_icona(t: Tela, lato: int, colore: int = BIANCO) -> None:
         elif comando == "C":
             d.GdipAddPathBezier(g.percorso, *qui, *n)
         qui = n[-2:]
-    _riempi(g, t.gr, _argb(BIANCO if colore == ROSSO else colore, 1.0))
+
+
+def disegna_icona(t: Tela, lato: int, colore: int = BIANCO) -> None:
+    """Il logo sul suo quadrato di vetro: lo stesso sul desktop, nella finestra e accanto all'orologio, dove il colore dice lo stato."""
+    g, d, gr = gdip(), gdip().d, t.gr
+    piccola, minima, normale = lato < 64, lato < 24, colore == BIANCO
+    cx, cy = logo.CENTRO
+    largo = 1130.0 if piccola else logo.LATO + 30.0  # sotto i 64 pixel il segno riempie il quadrato, o diventa una macchia
+    if piccola:
+        cx, cy = 1040.0, 1000.0
+    d.GdipScaleWorldTransform(gr, lato / largo, lato / largo, 0)
+    d.GdipTranslateWorldTransform(gr, largo / 2.0 - cx, largo / 2.0 - cy, 0)
+
+    def quadrato(meta: float) -> tuple[float, float, float, float]:
+        _pillola(g, cx - meta, cy - meta, meta * 2, meta * 2, meta * 0.5)
+        return cx - meta, cy - meta, cx + meta, cy + meta
+
+    if piccola:
+        quadrato(largo / 2.0)
+        _riempi(g, gr, _argb(logo.FONDO, 1.0))
+    else:
+        barra_vetro.sfuma(g, gr, *quadrato(logo.LATO / 2.0), _argb(logo.ALONE, 1.0), _argb(logo.ALONE, 0.55))
+        barra_vetro.sfuma(g, gr, *quadrato(logo.LATO / 2.0 - 10.0), _argb(logo.VETRO[0], 1.0), _argb(logo.VETRO[1], 1.0))
+        barra_vetro.sfuma(g, gr, *quadrato(logo.LATO / 2.0 - 52.0), _argb(logo.ALONE, 0.5), _argb(logo.ALONE, 0.3))
+        barra_vetro.sfuma(g, gr, *quadrato(logo.LATO / 2.0 - 61.0), _argb(logo.VETRO[2], 1.0), _argb(logo.VETRO[3], 1.0))
+        _pillola(g, *logo.LUCE)
+        _riempi(g, gr, _argb(VERDE_LOGO if normale else colore, 1.0))
+    if not minima:  # a 16 pixel il cerchio di mezzo toccherebbe gli altri due
+        _tracciato(g, logo.SEGNO_GRIGIO)
+        _riempi(g, gr, _argb(logo.GRIGIO if normale else colore, 1.0))
+    for x, y, w, h, tinta in logo.BARRE:
+        _pillola(g, x, y, w, h)
+        _riempi(g, gr, _argb(tinta if normale else colore, 1.0))
+    chiaro = BIANCO if normale or colore == ROSSO else colore
+    _tracciato(g, logo.SEGNO)
+    _riempi(g, gr, _argb(chiaro, 1.0))
+    _pillola(g, *logo.OCCHIO)
+    _riempi(g, gr, _argb(chiaro, 1.0))
     d.GdipFlush(t.gr, 1)

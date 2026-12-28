@@ -7,8 +7,6 @@ from pinflow.barra_token import MARGINE, PAD_X
 
 __all__ = ["disegna_token"]
 
-FONDO, GIALLO = 0x1B1B1B, 0xFFB340
-
 
 def _linea(g, gr, x0: float, x1: float, y: float, colore: int) -> None:
     g.d.GdipSetPenWidth(g.penna, 1.0)
@@ -50,7 +48,7 @@ def disegna_token(g, gr, lay, a: float, sx: float, top: float, w: float, alfa: f
         _pillola(g, x - c, y - c + 5.0, pw + 2 * c, ph + 2 * c, 16.0 + c)
         _riempi(g, gr, _argb(0, (0.03 if s_tema.get("chiaro") else 0.06) * (1.0 - i / 7.0) ** 1.5 * k))
     _pillola(g, x, y, pw, ph, 16.0)
-    _riempi(g, gr, _argb(s_tema["superficie"], min(1.0, k * (0.95 if s_tema["vetro"] else 1.6))))
+    _riempi(g, gr, _argb(s_tema["superficie"], min(1.0, k * 1.6)))
     d.GdipSetPenWidth(g.penna, 1.0)
     d.GdipSetPenColor(g.penna, _argb(tx, 0.12 * k))
     d.GdipDrawPath(gr, g.penna, g.percorso)
@@ -60,7 +58,7 @@ def disegna_token(g, gr, lay, a: float, sx: float, top: float, w: float, alfa: f
         if op["k"] == "titolo":
             testo(g, gr, op["t"], xi, oy, _argb(tx, 0.95 * k), 12.5)
         elif op["k"] == "meta":
-            testo(g, gr, op["t"], xi, oy, _argb(tx, 0.55 * k), 11.5)
+            testo(g, gr, op["t"], xi, oy, _argb(tx, s_tema["tenue"] * k), 11.5)
         elif op["k"] == "ctx1":
             testo(g, gr, op["etichetta"], xi, oy, _argb(tx, 0.8 * k), 11.5)
             testo(g, gr, op["valore"], xi + op["x"], oy, _argb(tx, 0.95 * k), 11.5)
@@ -70,7 +68,7 @@ def disegna_token(g, gr, lay, a: float, sx: float, top: float, w: float, alfa: f
             _barra(g, gr, xi, oy + 19.0, pw - 2 * PAD_X, op["frazione"], k, s_tema)
         elif op["k"] == "riga":
             _linea(g, gr, xi, xi + pw - 2 * PAD_X, oy, _argb(tx, 0.10 * k))
-            testo(g, gr, op["etichetta"], xi, oy + 4.0, _argb(tx, 0.55 * k), 11.5)
+            testo(g, gr, op["etichetta"], xi, oy + 4.0, _argb(tx, s_tema["tenue"] * k), 11.5)
             testo(g, gr, op["valore"], xi + op["x"], oy + 4.0, _argb(tx, 0.9 * k), 11.5)
         elif op["k"] == "avviso":
             testo(g, gr, op["t"], xi, oy, _argb(ambra, 0.95 * k), 11.5)

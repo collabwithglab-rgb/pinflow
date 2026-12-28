@@ -7,8 +7,6 @@ from pinflow.barra_vetro import disegna_superficie
 
 __all__ = ["disegna_passi"]
 
-VERDE = 0x7EE2A0
-
 
 def _marca(g, gr, x: float, y: float, ora: bool, a: float, tx: int, verde: int) -> None:
     """✓ (fatto) o ● verde (in corso), centrato sulla riga: forme disegnate, i glifi dipendono dal carattere."""
@@ -52,14 +50,14 @@ def disegna_passi(g, gr, dati: dict, h_pillola: float, ancora: float, alfa: floa
     for op in dati["ops"]:
         oy = y + op["y"]
         if op["k"] == "q":
-            testo(g, gr, op["t"], xi, oy, _argb(tx, 0.55 * a))
+            testo(g, gr, op["t"], xi, oy, _argb(tx, s["tenue"] * a))
         elif op["k"] == "piu":
-            testo(g, gr, op["t"], xi + MARCA, oy + 2.0, _argb(tx, 0.45 * a))
+            testo(g, gr, op["t"], xi + MARCA, oy + 2.0, _argb(tx, s["tenue"] * a))
         elif op["k"] == "p":
             _marca(g, gr, xi, oy, op["ora"], a, tx, verde)
             testo(g, gr, op["nome"], x + op["x"], oy + 2.0, _argb(tx, (1.0 if op["ora"] else 0.8) * a))
             if op["dett"]:
-                testo(g, gr, op["dett"], x + op["x_dett"], oy + 2.0, _argb(tx, 0.55 * a))
+                testo(g, gr, op["dett"], x + op["x_dett"], oy + 2.0, _argb(tx, s["tenue"] * a))
         elif op["k"] == "f":
-            testo(g, gr, op["sx"], xi, oy, _argb(tx, 0.55 * a))
-            testo(g, gr, dati["tempo"], x + LARGO - PAD_X - op["dx"], oy, _argb(tx, 0.55 * a))
+            testo(g, gr, op["sx"], xi, oy, _argb(tx, s["tenue"] * a))
+            testo(g, gr, dati["tempo"], x + LARGO - PAD_X - op["dx"], oy, _argb(tx, s["tenue"] * a))
