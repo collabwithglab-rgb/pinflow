@@ -1,6 +1,6 @@
 # PinFlow
 
-![PinFlow](docs/logo.svg)
+![PinFlow](docs/logo.png)
 
 **Hold a key, speak, release: the text appears where you were typing.** Whisper runs on your PC, with no account and no subscription. And it works both ways with your coding agents: talk to Claude Code, Pi or a local model, and let them ask *you* a question and hear the answer.
 [Leggi in italiano](README.it.md)

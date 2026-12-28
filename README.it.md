@@ -1,6 +1,6 @@
 # PinFlow
 
-![PinFlow](docs/logo.svg)
+![PinFlow](docs/logo.png)
 
 **Tieni premuto un tasto, parla, lascia: il testo compare dove stavi scrivendo.** Whisper gira sul tuo PC, senza account né abbonamenti. E funziona nei due sensi con i tuoi agenti: parli a Claude Code, a Pi o a un modello locale, e loro possono fare una domanda a *te* e ascoltare la risposta.
 [Read in English](README.md)
