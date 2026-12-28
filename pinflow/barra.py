@@ -6,12 +6,13 @@ import threading
 import time
 from collections.abc import Callable
 
-from pinflow import testo_dw
+from pinflow import temi, testo_dw
 from pinflow.barra_disegno import ALTEZZA_TELA, CY_TELA, LARGHEZZA_TELA, Tela, disegna, elemento_a, misura_testo
 from pinflow.barra_fumetto import ALTEZZA_FUMETTO, FumettoBarra
 from pinflow.barra_logica import ALTEZZA, STATI_CHIAMATA, Modello
 from pinflow.barra_passi import ALTEZZA_TELA_PASSI
 from pinflow.barra_sopra import regola_ritmo, segui_mouse
+from pinflow.barra_vetro import SfondoVetro
 
 __all__ = ["Barra", "attiva_dpi"]
 
@@ -116,8 +117,10 @@ class Barra:
 
     def __init__(self, leggi_voce: Callable[[], tuple[float, float]] = lambda: (0.0, 0.0),
                  su_clic: Callable[[str], None] | None = None, posizione: Callable[[], str] = lambda: "basso",
-                 dimensione: Callable[..., float] = lambda righe=1440: 1.0) -> None:  # 1,15 = 115%; righe del monitor
+                 dimensione: Callable[..., float] = lambda righe=1440: 1.0,  # 1,15 = 115%; righe del monitor
+                 stile: Callable[[], dict] = temi.stile_barra) -> None:
         self.leggi_voce, self.su_clic, self.posizione, self.dimensione = leggi_voce, su_clic, posizione, dimensione
+        self.stile = stile
         self.modello: Modello | None = None
         self._richiesta: tuple | None = None
         self._alta = self._tela_alta = ALTEZZA_TELA  # altezza logica della tela: cresce per fumetto (V4) e scheda (A3)
@@ -125,6 +128,8 @@ class Barra:
         self._cy = CY_TELA
         self._t_sopra, self._ms = 0.0, MS_FOTOGRAMMA  # _ms: periodo attuale del timer (F2: 50 ms negli stati quasi fermi)
         self._fermo_disegnato = False
+        self._chiave_stile: tuple | None = None
+        self._sfondo: SfondoVetro | None = None
         self._segue_monitor = False
         self._monitor = None
         self._t_monitor = 0.0
@@ -152,6 +157,11 @@ class Barra:
         if self.hwnd:
             self._u.PostMessageW(self.hwnd, WM_APP + 1, 0, 0)
 
+    def ridisegna(self) -> None:
+        """Chiede un fotogramma nuovo subito (es. dopo cambio tema o effetto vetro dalle impostazioni)."""
+        if self.hwnd:
+            self._u.PostMessageW(self.hwnd, WM_APP + 2, 0, 0)
+
     def evento(self, dati: dict) -> None:
         """Da qualsiasi thread: parole del fumetto (V4), domanda e passi del pensiero (V3). Li prende il fotogramma dopo."""
         with self._lock:
@@ -168,6 +178,7 @@ class Barra:
             from pinflow.barra_fumetto_disegno import misura_fumetto
 
             self.modello.fumetto = FumettoBarra(misura_fumetto())
+            self._sfondo = SfondoVetro()
             self._proc = WNDPROC(self._wndproc)  # il riferimento deve restare vivo finché vive la finestra
             ist = self._k.GetModuleHandleW(None)
             classe = _WNDCLASSEXW(cbSize=ctypes.sizeof(_WNDCLASSEXW), lpfnWndProc=self._proc, hInstance=ist,
@@ -193,6 +204,12 @@ class Barra:
             if msg == WM_APP + 1:
                 self._applica_richiesta()
                 return 0
+            if msg == WM_APP + 2:
+                self._fermo_disegnato = False
+                self._chiave_stile = None
+                if self._animata:
+                    self._fotogramma()
+                return 0
             if msg == WM_TIMER:
                 self._fotogramma()
                 return 0
@@ -203,6 +220,9 @@ class Barra:
                 self._u.SetCursor(self._u.LoadCursorW(None, self._cursore()))
                 return 1
             if msg == WM_DESTROY:
+                if self._sfondo is not None:
+                    self._sfondo.chiudi()
+                    self._sfondo = None
                 return 0
         except Exception:
             log.warning("barra: errore nella finestra", exc_info=True)
@@ -294,9 +314,20 @@ class Barra:
             self._u.SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, ex if cliccabile else ex | WS_EX_TRANSPARENT)
         segui_mouse(self, ora, f)  # scheda (chiusura, token V7) e «Penso» (passi V3)
         regola_ritmo(self, MS_FOTOGRAMMA)
+        s = self.stile()
+        chiave = (bool(s["vetro"]), bool(s["chiaro"]), s["palette"])
+        stile_cambiato = chiave != self._chiave_stile
+        if stile_cambiato:
+            self._chiave_stile = chiave
+            self._fermo_disegnato = False
         fermo = self.modello.fermo()
         if not (fermo and self._fermo_disegnato):  # scheda ferma: niente disegno né copia dei pixel, CPU quasi zero
-            disegna(self._tela, f, self._dpi)
+            if s["vetro"] and self._sfondo is not None:
+                self._tela.sfondo_bmp = self._sfondo.cattura(self._x, self._y, self._w_finestra, self._h_finestra, ora,
+                                                             forza=stile_cambiato)
+            else:
+                self._tela.sfondo_bmp = None
+            disegna(self._tela, f, self._dpi, stile=s)
             blend = _BLEND(0, 0, int(max(0.0, min(1.0, f["alfa"])) * 255), AC_SRC_ALPHA)
             self._u.UpdateLayeredWindow(self.hwnd, None, ctypes.byref(wt.POINT(self._x, self._y)),
                                         ctypes.byref(wt.SIZE(self._w_finestra, self._h_finestra)), self._dc,

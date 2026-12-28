@@ -6,13 +6,17 @@ import secrets
 from pathlib import Path
 
 from pinflow import lingua
+from pinflow.temi import PALETTE_BARRA_VALIDE, PALETTE_VALIDE, TEMI_BARRA_VALIDI
 
 __all__ = [
     "CARTELLA_DATI",
     "FILE_IMPOSTAZIONI",
     "MODI_VALIDI",
+    "PALETTE_BARRA_VALIDE",
+    "PALETTE_VALIDE",
     "POSIZIONI_VALIDE",
     "STILI_VALIDI",
+    "TEMI_BARRA_VALIDI",
     "TIENI_PRONTO_VALIDI",
     "carica",
     "normalizza",
@@ -71,6 +75,10 @@ _PREDEFINITI: dict = {
     "avvio": False,
     "statistiche_parole": False,  # conteggi di parole e correzioni, solo locali
     "tema": "auto",
+    "palette": "carta",
+    "vetro": True,
+    "tema_barra": "app",
+    "palette_barra": "app",
     "zoom": 100,  # % della finestra: Ctrl e +, −, 0
     # dettatura → agente: g motore locale, p Pi, c Claude Code; frecce col modificatore scelto
     "agente": {"predefinito": "g", "attivi": ["g", "p", "c"], "modificatore": "shift", "acceso": False,
@@ -194,7 +202,7 @@ def normalizza(dati: dict | None) -> dict:
     if dati.get("lingua") in LINGUE_VALIDE:
         base["lingua"] = dati["lingua"]
     for chiave_bool in ("pulizia", "correzione", "groq", "a_pezzi", "invio_a_voce", "voce_risposta", "taglia_silenzi",
-                        "stili_app", "riscrivi", "solo_pc", "audio_privato", "groq_testo", "aggiunta"):
+                        "stili_app", "riscrivi", "solo_pc", "audio_privato", "groq_testo", "aggiunta", "vetro"):
         if isinstance(dati.get(chiave_bool), bool):
             base[chiave_bool] = dati[chiave_bool]
     base["snippet"] = _normalizza_snippet(dati.get("snippet"))
@@ -226,6 +234,12 @@ def normalizza(dati: dict | None) -> dict:
         base["statistiche_parole"] = dati["statistiche_parole"]
     if dati.get("tema") in ("auto", "chiaro", "scuro"):
         base["tema"] = dati["tema"]
+    if dati.get("palette") in PALETTE_VALIDE:
+        base["palette"] = dati["palette"]
+    if dati.get("tema_barra") in TEMI_BARRA_VALIDI:
+        base["tema_barra"] = dati["tema_barra"]
+    if dati.get("palette_barra") in PALETTE_BARRA_VALIDE:
+        base["palette_barra"] = dati["palette_barra"]
     if "dizionario" in dati:
         base["dizionario"] = _normalizza_dizionario(dati.get("dizionario"))
     base["agente"] = _normalizza_agente(dati.get("agente"))

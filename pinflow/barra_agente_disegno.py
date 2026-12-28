@@ -1,8 +1,9 @@
 """il chip del cervello disegnato con GDI+. Lo chiama `barra_disegno.disegna`."""
 import ctypes
 
+from pinflow import temi
 from pinflow.barra_agente import CHIP_ALTO, CHIP_SX, CHIP_X, GLIFO_W, SPAZIO
-from pinflow.barra_disegno import BIANCO, _argb, _pillola, _Rett, _riempi
+from pinflow.barra_disegno import _argb, _pillola, _Rett, _riempi
 
 __all__ = ["disegna_chip"]
 
@@ -10,31 +11,33 @@ FONT_SIMBOLI = "Segoe MDL2 Assets"
 _font: list = []  # creato una volta, al primo chip: importare il modulo non carica niente
 
 
-def _glifo(g, gr, carattere: str, x: float, y: float, alfa: float) -> None:
+def _glifo(g, gr, carattere: str, x: float, y: float, alfa: float, colore: int) -> None:
     if not _font:
         famiglia, font = ctypes.c_void_p(), ctypes.c_void_p()
         if g.d.GdipCreateFontFamilyFromName(FONT_SIMBOLI, None, ctypes.byref(famiglia)) == 0:
             g.d.GdipCreateFont(famiglia, 13.0, 0, 0, ctypes.byref(font))
         _font.append(font)
     if _font[0] and carattere:
-        g.d.GdipSetSolidFillColor(g.pennello, _argb(BIANCO, alfa))
+        g.d.GdipSetSolidFillColor(g.pennello, _argb(colore, alfa))
         g.d.GdipDrawString(gr, carattere, 1, _font[0], ctypes.byref(_Rett(x, y, GLIFO_W + 4.0, 18.0)), g.formato, g.pennello)
 
 
-def disegna_chip(g, gr, chip: dict, sx: float, alfa: float) -> None:
-    """Fondo bianco al 14% come in anteprima, glifo e nome che scivolano insieme quando il cervello cambia.
+def disegna_chip(g, gr, chip: dict, sx: float, alfa: float, stile: dict | None = None) -> None:
+    """Fondo traslucido (scuro o chiaro), glifo e nome che scivolano insieme quando il cervello cambia.
 
     Nella pillola sta a 6 px dal bordo, nella scheda a 14 (`x`, `top` dal modello, con la molla)."""
+    s = stile or temi.STILE_PREDEFINITO_SOLIDO
+    tx, fondo_op = s["testo"], 0.11 if s.get("chiaro") else 0.14
     x, top = sx + chip.get("x", CHIP_X), chip.get("top", -CHIP_ALTO / 2.0)
     _pillola(g, x, top, chip["w"], CHIP_ALTO)
-    _riempi(g, gr, _argb(BIANCO, 0.14 * alfa))
+    _riempi(g, gr, _argb(tx, fondo_op * alfa))
     a = alfa * chip["alfa"]
     if a <= 0.01:
         return
     x0 = x + CHIP_SX + chip["dx"]
-    _glifo(g, gr, chip["glifo"], x0, top + 5.0, a)
+    _glifo(g, gr, chip["glifo"], x0, top + 5.0, a, tx)
     if chip["nome"]:
-        g.d.GdipSetSolidFillColor(g.pennello, _argb(BIANCO, a))
+        g.d.GdipSetSolidFillColor(g.pennello, _argb(tx, a))
         g.d.GdipDrawString(gr, chip["nome"], len(chip["nome"]), g.font, ctypes.byref(_Rett(round(x0 + GLIFO_W + SPAZIO), top + 4.5, 400, 21)),
                            g.formato, g.pennello)
 

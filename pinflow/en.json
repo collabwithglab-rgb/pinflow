@@ -121,5 +121,10 @@
 "Nell'aggiunta personale manca qualcosa ({1}: {2}).":"Something is missing in the personal add-on ({1}: {2}).","L'aggiunta personale deve dire, per ogni cervello, se è riservato.":"The personal add-on must say, for each agent, whether it is private.",
 "Manca il file che dice quale aggiunta personale usare (estensione.txt). Se non la vuoi più, crealo e scrivici: nessuna":"The file that says which personal add-on to use is missing (estensione.txt). If you no longer want it, create it and write: nessuna",
 "Non riesco a leggere quale aggiunta personale usare.":"I can't read which personal add-on to use.","Non trovo la cartella dell'aggiunta personale.":"I can't find the personal add-on's folder.",
-"L'aggiunta personale ha un errore: i dettagli sono in dettatura.log.":"The personal add-on has an error: details are in dettatura.log."
+"L'aggiunta personale ha un errore: i dettagli sono in dettatura.log.":"The personal add-on has an error: details are in dettatura.log.",
+"Aspetto":"Appearance","Effetto vetro":"Glass effect","Vetro stile Apple sulle schermate e sulla barra":"Apple-style glass on screens and the bar",
+"Modalità dell'app":"App mode","Chiara":"Light","Scura":"Dark","Tema dell'app":"App theme","Ogni tema ha versione chiara e scura":"Every theme has light and dark modes",
+"Carta":"Paper","Lavagna":"Slate","Salvia":"Sage","Oceano":"Ocean","Terracotta":"Terracotta","Ametista":"Amethyst",
+"Modalità della barra":"Bar mode","Di default segue chiaro e scuro dell'app":"Follows the app's light or dark mode by default","Come l'app":"Same as app","Sempre chiara":"Always light","Sempre scura":"Always dark",
+"Tema della barra":"Bar theme","Scegli un colore diverso per la barra":"Pick a different colour for the bar"
 }

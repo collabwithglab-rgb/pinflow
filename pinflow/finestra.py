@@ -11,7 +11,7 @@ import sys
 from ctypes import wintypes
 from pathlib import Path
 
-from pinflow import collegamenti, impostazioni
+from pinflow import collegamenti, impostazioni, temi
 
 __all__ = ["comando", "comando_browser", "main"]
 
@@ -39,15 +39,7 @@ def comando(url: str) -> list[str]:
 
 
 def _scuro(tema: str) -> bool:
-    if tema != "auto":
-        return tema == "scuro"
-    import winreg
-
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
-            return winreg.QueryValueEx(k, "AppsUseLightTheme")[0] == 0
-    except OSError:
-        return False
+    return temi.app_scuro({"tema": tema})
 
 
 class _Posto(ctypes.Structure):
@@ -152,7 +144,7 @@ def _apri(url: str) -> bool:
         return False
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PinFlow")  # icona sua nella barra delle applicazioni, non quella di Python
     collegamenti.crea_ico()  # sempre: chi aggiorna l'app vede subito il logo nuovo
-    sfondo, comandi, cornici = SFONDI[_scuro(impostazioni.carica()["tema"])], Comandi(), []
+    sfondo, comandi, cornici = temi.sfondo_app(impostazioni.carica()), Comandi(), []
     w = webview.create_window("PinFlow", html=f"<body style='background:{sfondo}'>", js_api=comandi, width=LARGA, height=ALTA, min_size=(420, 420),
                               background_color=sfondo, text_select=True)
     comandi._w = w

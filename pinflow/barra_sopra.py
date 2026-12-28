@@ -9,7 +9,7 @@
 """
 import threading
 
-from pinflow import domande_agenti, voce_risposta
+from pinflow import domande_agenti, temi, voce_risposta
 from pinflow.barra_logica import ALTEZZA
 from pinflow.barra_scheda import CHIUDI_DOPO
 
@@ -19,18 +19,19 @@ MS_LENTO = 50  # 20 fotogrammi al secondo
 RICONTROLLA_VOCE_S = 5.0  # finita la lettura, la scheda si chiude entro 5 s
 
 
-def disegna_sopra(g, gr, f: dict, h_pillola: float) -> None:
-    """Nitidezza: ClearType (motore di Windows, `testo_dw`) solo a riposo e sopra uno sfondo pieno. Dal 16/11 notte anche
-    il fumetto è pieno (scelta dell'utente: liscio come il browser); mentre compare o svanisce resta l'antialias."""
+def disegna_sopra(g, gr, f: dict, h_pillola: float, stile: dict | None = None, tela=None) -> None:
+    """Nitidezza: ClearType (motore di Windows, `testo_dw`) solo a riposo e sopra uno sfondo pieno (mai su vetro)."""
+    s = stile or temi.STILE_PREDEFINITO_SOLIDO
+    vetro = bool(s["vetro"])
     ancora, riposo = f.get("ancora", -1.0), f.get("scala", 1.0) >= 0.999
     if f.get("fumetto") is not None:
         from pinflow.barra_fumetto_disegno import disegna_fumetto
-        g.d.GdipSetTextRenderingHint(gr, 5 if riposo and f["fumetto"]["alfa"] >= 0.999 else 4)
-        disegna_fumetto(g, gr, f["fumetto"], h_pillola, ancora)
+        g.d.GdipSetTextRenderingHint(gr, 4 if vetro else (5 if riposo and f["fumetto"]["alfa"] >= 0.999 else 4))
+        disegna_fumetto(g, gr, f["fumetto"], h_pillola, ancora, stile=s, tela=tela)
     if f.get("passi") is not None:
         from pinflow.barra_passi_disegno import disegna_passi
-        g.d.GdipSetTextRenderingHint(gr, 5 if riposo and f["passi"]["alfa"] >= 0.999 else 4)
-        disegna_passi(g, gr, f["passi"], h_pillola, ancora, 1.0)
+        g.d.GdipSetTextRenderingHint(gr, 4 if vetro else (5 if riposo and f["passi"]["alfa"] >= 0.999 else 4))
+        disegna_passi(g, gr, f["passi"], h_pillola, ancora, 1.0, stile=s, tela=tela)
 
 
 def segui_mouse(barra, ora: float, f: dict) -> None:

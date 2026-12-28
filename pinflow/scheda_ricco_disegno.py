@@ -5,7 +5,8 @@ combacia col disegno. Le immagini delle formule sono bitmap PARGB create dai byt
 import ctypes
 from collections.abc import Callable
 
-from pinflow.barra_disegno import BIANCO, FONT_TESTO, PARGB, Tela, _argb, _pillola, _Rett, gdip
+from pinflow import temi
+from pinflow.barra_disegno import FONT_TESTO, PARGB, Tela, _argb, _pillola, _Rett, gdip
 
 __all__ = ["HINT", "disegna_risposta", "misura_ricca", "testo_stile"]
 
@@ -88,17 +89,22 @@ def _rettangolo(g, gr, x: float, y: float, w: float, h: float, raggio: float, co
     g.d.GdipFillPath(gr, g.pennello, g.percorso)
 
 
-def _immagine(g, gr, img: dict, x: float, y: float, w: float, h: float, alfa: float) -> None:
-    """Formula: bitmap dai byte RGBA premoltiplicati (stesso buffer, nessuna copia) e, se serve la dissolvenza, una matrice colore."""
+def _immagine(g, gr, img: dict, x: float, y: float, w: float, h: float, alfa: float, colore: int = 0xFFFFFF) -> None:
+    """Formula: bitmap dai byte RGBA premoltiplicati; con colore scuro (tema chiaro) o dissolvenza applica una matrice colore."""
     d, bmp = g.d, _V()
     if d.GdipCreateBitmapFromScan0(img["pw"], img["ph"], img["pw"] * 4, PARGB, ctypes.addressof(img["buf"]), ctypes.byref(bmp)) != 0:
         return
     try:
         d.GdipSetInterpolationMode(gr, 7)  # bicubica di qualità: la formula è a doppia risoluzione
         attr = _V()
-        if alfa < 0.99 and d.GdipCreateImageAttributes(ctypes.byref(attr)) == 0:
-            m = (_F * 25)(*[1.0 if i % 6 == 0 else 0.0 for i in range(25)])
+        tinta = (colore & 0xFFFFFF) != 0xFFFFFF
+        if (alfa < 0.99 or tinta) and d.GdipCreateImageAttributes(ctypes.byref(attr)) == 0:
+            m = (_F * 25)(0.0)
+            m[0] = ((colore >> 16) & 255) / 255.0
+            m[6] = ((colore >> 8) & 255) / 255.0
+            m[12] = (colore & 255) / 255.0
             m[18] = max(0.0, alfa)
+            m[24] = 1.0
             d.GdipSetImageAttributesColorMatrix(attr, 1, 1, m, None, 0)
             d.GdipDrawImageRectRect(gr, bmp, x, y, w, h, 0.0, 0.0, float(img["pw"]), float(img["ph"]), 2, attr, None, None)
             d.GdipDisposeImageAttributes(attr)
@@ -108,24 +114,29 @@ def _immagine(g, gr, img: dict, x: float, y: float, w: float, h: float, alfa: fl
         d.GdipDisposeImage(bmp)
 
 
-def disegna_risposta(g, gr, lay, avanz: list[float], x0: float, y_r: float, larghezza: float, alfa: float, riga: float) -> None:
+def disegna_risposta(g, gr, lay, avanz: list[float], x0: float, y_r: float, larghezza: float, alfa: float, riga: float,
+                     stile: dict | None = None) -> None:
     """Sfondi dei blocchi, poi gli elementi che entrano uno alla volta (`avanz` = opacità per elemento di `lay.parole`)."""
+    s_tema = stile or temi.STILE_PREDEFINITO_SOLIDO
+    tx = s_tema["testo"]
+    chiaro = bool(s_tema.get("chiaro"))
     _prepara(g.d)
     for tipo, y0, y1, idx in lay.sfondi_t:
         a = avanz[idx] if idx < len(avanz) else 1.0
         if a > 0.01:
-            _rettangolo(g, gr, x0, y_r + y0, larghezza, y1 - y0, 12.0 if tipo == "f" else 10.0,
-                        _argb(BIANCO, (0.06 if tipo == "f" else 0.08) * a * alfa))
-    for (parola, x, i), (stile, w, extra), a in zip(lay.parole, lay.elem, avanz):
+            op = (0.05 if chiaro else 0.06) if tipo == "f" else (0.06 if chiaro else 0.08)
+            _rettangolo(g, gr, x0, y_r + y0, larghezza, y1 - y0, 12.0 if tipo == "f" else 10.0, _argb(tx, op * a * alfa))
+    for (parola, x, i), (stile_el, w, extra), a in zip(lay.parole, lay.elem, avanz):
         if a <= 0.01:
             break  # entrano in ordine: dopo la prima invisibile lo sono tutte
         y, h = lay.meta[i]
-        if stile == "@":
+        if stile_el == "@":
             img, ih = extra
-            _immagine(g, gr, img, x0 + x, y_r + y + (h - ih) / 2.0, w, ih, a * alfa)
+            _immagine(g, gr, img, x0 + x, y_r + y + (h - ih) / 2.0, w, ih, a * alfa, tx)
             continue
-        if extra:  # codice in riga: sfondo arrotondato bianco al 12%
-            _rettangolo(g, gr, x0 + extra[0], y_r + y + 1.8, extra[1] - extra[0], h - 3.6, 5.0, _argb(BIANCO, 0.12 * a * alfa))
-        corpo = _corpo(stile, CORPO)
-        top = y + h / 2.0 - 0.665 * corpo + (0.6 if "c" in stile or "k" in stile else 0.0) - 0.4
-        testo_stile(g, gr, parola, x0 + x, y_r + top, _argb(BIANCO, a * alfa * (0.86 if "k" in stile else 1.0)), stile)
+        if extra:  # codice in riga: sfondo arrotondato
+            _rettangolo(g, gr, x0 + extra[0], y_r + y + 1.8, extra[1] - extra[0], h - 3.6, 5.0,
+                        _argb(tx, (0.09 if chiaro else 0.12) * a * alfa))
+        corpo = _corpo(stile_el, CORPO)
+        top = y + h / 2.0 - 0.665 * corpo + (0.6 if "c" in stile_el or "k" in stile_el else 0.0) - 0.4
+        testo_stile(g, gr, parola, x0 + x, y_r + top, _argb(tx, a * alfa * (0.86 if "k" in stile_el else 1.0)), stile_el)

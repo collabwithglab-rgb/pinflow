@@ -6,7 +6,8 @@ import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from pinflow.barra_disegno import BIANCO, NERO_PILLOLA, _argb, _pillola, _Rett, _riempi, _scrivi, gdip, misura_testo
+from pinflow import temi
+from pinflow.barra_disegno import _argb, _pillola, _Rett, _riempi, _scrivi, gdip, misura_testo
 from pinflow.barra_logica import ALTEZZA_CHIAMATA, LARGO_SI, MARGINE_SI, TEL_X
 from pinflow.lingua import t
 
@@ -84,18 +85,19 @@ def icona_programma(percorso: str) -> int:
     return _icone[percorso]
 
 
-def _simbolo(g, gr, carattere: str, x: float, alfa: float) -> None:
+def _simbolo(g, gr, carattere: str, x: float, alfa: float, colore: int) -> None:
     if "f" not in _simboli:
         famiglia, font = _V(), _V()
         if g.d.GdipCreateFontFamilyFromName(FONT_SIMBOLI, None, ctypes.byref(famiglia)) == 0:
             g.d.GdipCreateFont(famiglia, 15.0, 0, 0, ctypes.byref(font))
         _simboli["f"] = font
     if _simboli["f"]:
-        g.d.GdipSetSolidFillColor(g.pennello, _argb(BIANCO, alfa))
+        g.d.GdipSetSolidFillColor(g.pennello, _argb(colore, alfa))
         g.d.GdipDrawString(gr, carattere, 1, _simboli["f"], ctypes.byref(_Rett(x, -9.5, 22.0, 20.0)), g.formato, g.pennello)
 
 
-def disegna_icona_app(g, gr, f: dict, sx: float, alfa: float) -> None:
+def disegna_icona_app(g, gr, f: dict, sx: float, alfa: float, stile: dict | None = None) -> None:
+    s = stile or temi.STILE_PREDEFINITO_SOLIDO
     x, y = sx + 10.0, -LATO_ICONA / 2.0
     bmp = icona_programma(f["icona"])
     if bmp:
@@ -103,34 +105,37 @@ def disegna_icona_app(g, gr, f: dict, sx: float, alfa: float) -> None:
         g.d.GdipDrawImageRect(gr, _V(bmp), x, y, LATO_ICONA, LATO_ICONA)
     else:
         _pillola(g, x, y, LATO_ICONA, LATO_ICONA, 8.0)
-        _riempi(g, gr, _argb(GRIGIO_X, alfa))
+        _riempi(g, gr, _argb(0xD8DCE3 if s.get("chiaro") else GRIGIO_X, alfa))
         iniziale = Path(f["icona"]).stem[:1].upper()
         if iniziale:  # proprio non c'è un'icona: almeno la lettera dell'app
-            _scrivi(g, gr, iniziale, x + (LATO_ICONA - misura_testo(iniziale)) / 2.0, _argb(BIANCO, alfa))
+            _scrivi(g, gr, iniziale, x + (LATO_ICONA - misura_testo(iniziale)) / 2.0, _argb(s["testo"], alfa))
 
 
-def disegna_domanda(g, gr, sx: float, w: float, alfa: float) -> None:
-    _simbolo(g, gr, CORNETTA, sx + TEL_X, alfa)
+def disegna_domanda(g, gr, sx: float, w: float, alfa: float, stile: dict | None = None) -> None:
+    s = stile or temi.STILE_PREDEFINITO_SOLIDO
+    _simbolo(g, gr, CORNETTA, sx + TEL_X, alfa, s["testo"])
     x_si = sx + w - LARGO_SI - MARGINE_SI
     _pillola(g, x_si, -15.0, LARGO_SI, 30.0)
-    _riempi(g, gr, _argb(BIANCO, alfa))
-    _scrivi(g, gr, t("Sì"), x_si + (LARGO_SI - misura_testo(t("Sì"))) / 2.0, _argb(NERO_PILLOLA, alfa))
+    _riempi(g, gr, _argb(s["testo"], alfa))
+    _scrivi(g, gr, t("Sì"), x_si + (LARGO_SI - misura_testo(t("Sì"))) / 2.0, _argb(s["testo_inv"], alfa))
 
 
-def disegna_apri(g, gr, sx: float, w: float, alfa: float) -> None:
-    _simbolo(g, gr, SPUNTA, sx + 46.0, alfa)
-    _scrivi(g, gr, t("Apri"), sx + w - 16.0 - misura_testo(t("Apri")), _argb(BIANCO, 0.65 * alfa))
+def disegna_apri(g, gr, sx: float, w: float, alfa: float, stile: dict | None = None) -> None:
+    s = stile or temi.STILE_PREDEFINITO_SOLIDO
+    _simbolo(g, gr, SPUNTA, sx + 46.0, alfa, s["testo"])
+    _scrivi(g, gr, t("Apri"), sx + w - 16.0 - misura_testo(t("Apri")), _argb(s["testo"], 0.65 * alfa))
 
 
-def disegna_x(g, gr, sx: float, alfa: float) -> None:
+def disegna_x(g, gr, sx: float, alfa: float, stile: dict | None = None) -> None:
     """Fuori dal ritaglio della pillola: sporge dall'angolo."""
+    s = stile or temi.STILE_PREDEFINITO_SOLIDO
     d = g.d
     cx, cy = sx + 5.0, -ALTEZZA_CHIAMATA / 2.0 + 5.0
-    d.GdipSetSolidFillColor(g.pennello, _argb(NERO_PILLOLA, alfa))
+    d.GdipSetSolidFillColor(g.pennello, _argb(s["fondo_solido"], alfa))
     d.GdipFillEllipse(gr, g.pennello, cx - 11.0, cy - 11.0, 22.0, 22.0)
-    d.GdipSetSolidFillColor(g.pennello, _argb(GRIGIO_X, alfa))
+    d.GdipSetSolidFillColor(g.pennello, _argb(0xDFE3EA if s.get("chiaro") else GRIGIO_X, alfa))
     d.GdipFillEllipse(gr, g.pennello, cx - 9.5, cy - 9.5, 19.0, 19.0)
     d.GdipSetPenWidth(g.penna, 1.6)
-    d.GdipSetPenColor(g.penna, _argb(BIANCO, alfa))
+    d.GdipSetPenColor(g.penna, _argb(s["testo"], alfa))
     d.GdipDrawLine(gr, g.penna, cx - 3.0, cy - 3.0, cx + 3.0, cy + 3.0)
     d.GdipDrawLine(gr, g.penna, cx + 3.0, cy - 3.0, cx - 3.0, cy + 3.0)

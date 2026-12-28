@@ -29,6 +29,7 @@ from pinflow import (  # noqa: E402
     riscrivi,
     segnale,
     sistema,
+    temi,
     uscite,
 )
 from pinflow.app import AppDettatura  # noqa: E402
@@ -66,7 +67,7 @@ def _demo_barra() -> None:
     """Fa vedere gli stati veri sullo schermo per controllarne l'aspetto: niente microfono, tasti o Whisper."""
     attiva_dpi()
     voce = {"rms": 0.0, "sec": 0.0}
-    barra = Barra(leggi_voce=lambda: (voce["rms"], voce["sec"]))
+    barra = Barra(leggi_voce=lambda: (voce["rms"], voce["sec"]), stile=lambda: temi.stile_barra(impostazioni.carica()))
     if not barra.avvia():
         raise SystemExit("finestra non creata")
     t0 = time.monotonic()
@@ -146,6 +147,8 @@ def main() -> None:
         servizio.regola()
         if vassoio:
             vassoio[0].aggiorna(vassoio[0].stato)
+        if barra:
+            barra[0].ridisegna()
 
     pannello.su_impostazioni = su_impostazioni
     su_impostazioni()
@@ -162,7 +165,8 @@ def main() -> None:
 
     b = Barra(leggi_voce=app.voce_barra, su_clic=su_clic,
               posizione=lambda: app.impostazioni.get("posizione", "basso"),
-              dimensione=lambda righe=1440: app.impostazioni.get("dimensione" if righe > 1200 else "dimensione_1080", 115) / 100.0)
+              dimensione=lambda righe=1440: app.impostazioni.get("dimensione" if righe > 1200 else "dimensione_1080", 115) / 100.0,
+              stile=lambda: temi.stile_barra(app.impostazioni))
     if b.avvia():
         barra.append(b)
     else:
