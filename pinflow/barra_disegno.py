@@ -14,7 +14,7 @@ __all__ = ["ALTEZZA_TELA", "CY_TELA", "LARGHEZZA_TELA", "Tela", "disegna", "dise
 LARGHEZZA_TELA, ALTEZZA_TELA, CY_TELA = 520, 110, 45  # unità logiche: spazio per pillola più lunga e ombra
 PARGB = 0x000E200B
 FONT_TESTO = ("Segoe UI Variable Text", "Segoe UI")
-BIANCO, ROSSO, VERDE_LOGO = 0xFFFFFF, 0xFF5A5F, 0x0EE564  # icona del vassoio: i colori della barra stanno in `temi`
+BIANCO, ROSSO = 0xFFFFFF, 0xFF5A5F  # icona del vassoio: i colori della barra stanno in `temi`
 CLSID_PNG = (0x557CF406, 0x1A04, 0x11D3, (0x9A, 0x73, 0x00, 0x00, 0xF8, 0x1E, 0xF3, 0x2E))
 _V, _F, _I = ctypes.c_void_p, ctypes.c_float, ctypes.c_int
 _PV = ctypes.POINTER(_V)
@@ -358,17 +358,24 @@ def _tracciato(g: _Gdip, disegno: str) -> None:
 def disegna_icona(t: Tela, lato: int, colore: int = BIANCO) -> None:
     """Il logo sul suo quadrato di vetro: lo stesso sul desktop, nella finestra e accanto all'orologio, dove il colore dice lo stato."""
     g, d, gr = gdip(), gdip().d, t.gr
-    piccola, minima, normale = lato < 64, lato < 24, colore == BIANCO
+    piccola, minima, normale = lato < 64, lato < 32, colore == BIANCO
     cx, cy = logo.CENTRO
     largo = 1130.0 if piccola else logo.LATO + 30.0  # sotto i 64 pixel il segno riempie il quadrato, o diventa una macchia
     if piccola:
-        cx, cy = 1040.0, 1000.0
+        cx, cy = 1034.0, 1000.0
     d.GdipScaleWorldTransform(gr, lato / largo, lato / largo, 0)
     d.GdipTranslateWorldTransform(gr, largo / 2.0 - cx, largo / 2.0 - cy, 0)
 
     def quadrato(meta: float) -> tuple[float, float, float, float]:
         _pillola(g, cx - meta, cy - meta, meta * 2, meta * 2, meta * 0.5)
         return cx - meta, cy - meta, cx + meta, cy + meta
+
+    def stendi(colore: int, ripassa: bool = piccola) -> None:
+        _riempi(g, gr, _argb(colore, 1.0))
+        if ripassa:  # il segno è sottile: in piccolo si ripassa il contorno, o sparisce
+            d.GdipSetPenWidth(g.penna, largo / lato * 0.95)
+            d.GdipSetPenColor(g.penna, _argb(colore, 1.0))
+            d.GdipDrawPath(gr, g.penna, g.percorso)
 
     if piccola:
         quadrato(largo / 2.0)
@@ -378,17 +385,15 @@ def disegna_icona(t: Tela, lato: int, colore: int = BIANCO) -> None:
         barra_vetro.sfuma(g, gr, *quadrato(logo.LATO / 2.0 - 10.0), _argb(logo.VETRO[0], 1.0), _argb(logo.VETRO[1], 1.0))
         barra_vetro.sfuma(g, gr, *quadrato(logo.LATO / 2.0 - 52.0), _argb(logo.ALONE, 0.5), _argb(logo.ALONE, 0.3))
         barra_vetro.sfuma(g, gr, *quadrato(logo.LATO / 2.0 - 61.0), _argb(logo.VETRO[2], 1.0), _argb(logo.VETRO[3], 1.0))
-        _pillola(g, *logo.LUCE)
-        _riempi(g, gr, _argb(VERDE_LOGO if normale else colore, 1.0))
-    if not minima:  # a 16 pixel il cerchio di mezzo toccherebbe gli altri due
+    if not minima:  # sotto i 32 pixel l'arco di mezzo toccherebbe l'occhio e la P
         _tracciato(g, logo.SEGNO_GRIGIO)
-        _riempi(g, gr, _argb(logo.GRIGIO if normale else colore, 1.0))
+        stendi(logo.GRIGIO if normale else colore)
     for x, y, w, h, tinta in logo.BARRE:
         _pillola(g, x, y, w, h)
-        _riempi(g, gr, _argb(tinta if normale else colore, 1.0))
+        stendi(tinta if normale else colore, piccola and not minima)  # ripassate, a 16 pixel sarebbero una macchia sola
     chiaro = BIANCO if normale or colore == ROSSO else colore
     _tracciato(g, logo.SEGNO)
-    _riempi(g, gr, _argb(chiaro, 1.0))
+    stendi(chiaro)
     _pillola(g, *logo.OCCHIO)
-    _riempi(g, gr, _argb(chiaro, 1.0))
+    stendi(chiaro)
     d.GdipFlush(t.gr, 1)
